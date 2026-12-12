@@ -230,7 +230,7 @@ test "typed pager follows links, strips keys and validates hosts" {
 }
 
 test "runtime constants and generated metadata" {
-    try std.testing.expectEqualStrings("6.22.0", version.SPEC_VERSION);
+    try std.testing.expectEqualStrings("6.24.1", version.SPEC_VERSION);
     try std.testing.expectEqual(@as(usize, 64), version.SPEC_SHA256.len);
     try std.testing.expect(std.mem.endsWith(u8, version.user_agent, version.SDK_VERSION));
     try std.testing.expectEqualStrings(version.user_agent, (runtime.Config{ .keys = .of(&.{}) }).user_agent);

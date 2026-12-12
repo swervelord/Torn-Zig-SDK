@@ -25,6 +25,11 @@ pub const Config = struct {
     /// API keys, e.g. `.keys = .of(&.{key_a, key_b})`. Redacted on every format path.
     keys: Secrets,
     user_agent: []const u8 = version.user_agent,
+    /// Opt in to Torn's v2 HTTP status codes (`X-Http-Status-Codes: true`, never
+    /// sent to v1). Torn then answers errors with their real status instead of
+    /// 200; the JSON error envelope is decoded either way. Torn announced this
+    /// becomes the v2 default on June 1, 2027.
+    http_status_codes: bool = false,
     base_url_v2: []const u8 = "https://api.torn.com/v2",
     base_url_v1: []const u8 = "https://api.torn.com",
     attempt_timeout_ms: u32 = 30_000,
@@ -824,7 +829,7 @@ pub const Client = struct {
                     if (remaining <= 0) return error.Timeout;
                     timeout = @intCast(@min(timeout, @as(u64, @intCast(remaining))));
                 }
-                break :blk self.send(.{ .url = url, .api_key = key, .user_agent = self.config.user_agent, .max_body_bytes = self.config.max_body_bytes }, timeout);
+                break :blk self.send(.{ .url = url, .api_key = key, .user_agent = self.config.user_agent, .max_body_bytes = self.config.max_body_bytes, .http_status_codes = self.config.http_status_codes and options.api_version == 2 }, timeout);
             };
             var response = result catch |err| {
                 sends += 1;
@@ -979,6 +984,7 @@ pub const env_names = struct {
     pub const max_in_flight = "TORN_MAX_IN_FLIGHT";
     pub const validation = "TORN_VALIDATION";
     pub const cache_ttl_secs = "TORN_CACHE_TTL_SECS";
+    pub const http_status_codes = "TORN_HTTP_STATUS_CODES";
 };
 /// Names the variable that made environment loading fail.
 pub const EnvDiagnostic = struct {
@@ -1020,6 +1026,12 @@ pub const EnvConfig = struct {
         if (value(environ, env_names.rate_limit_per_ip_per_min)) |text| config.per_ip_per_minute = try positive(text, env_names.rate_limit_per_ip_per_min, diagnostic);
         if (value(environ, env_names.max_in_flight)) |text| config.max_in_flight = try positive(text, env_names.max_in_flight, diagnostic);
         if (value(environ, env_names.validation)) |text| config.decode_mode = std.meta.stringToEnum(DecodeMode, std.mem.trim(u8, text, " \t")) orelse return invalid(env_names.validation, diagnostic);
+        if (value(environ, env_names.http_status_codes)) |text| {
+            const flag = std.mem.trim(u8, text, " \t");
+            if (std.ascii.eqlIgnoreCase(flag, "true") or std.mem.eql(u8, flag, "1")) {
+                config.http_status_codes = true;
+            } else if (!(std.ascii.eqlIgnoreCase(flag, "false") or std.mem.eql(u8, flag, "0"))) return invalid(env_names.http_status_codes, diagnostic);
+        }
         if (value(environ, env_names.cache_ttl_secs)) |text| {
             config.default_cache_ttl_ms = std.math.mul(u32, try positive(text, env_names.cache_ttl_secs, diagnostic), 1000) catch return invalid(env_names.cache_ttl_secs, diagnostic);
             config.memory_cache = true;

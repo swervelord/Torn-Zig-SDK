@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.0 — 2026-12-12
+
+- Supports Torn API v2 6.24.1 (250 operations, 786 schemas).
+- `operations.searchForumPosts` and `selections.forum.search` for `GET /v2/forum/search`
+  (Public key). The selection is standalone, so batches send it as its own request. Up
+  to 20 posts per page; Torn allows 20 searches per player per minute (code 5).
+- `sortby` on faction crimes (`created_at`, `executed_at`, `ready_at`, `expired_at`) and
+  on user and faction `attacks`, `attacksfull`, `revives` and `revivesFull` (`timestamp`
+  or `id`). Crime `filters=<field>` and attack/revive `filters=idFilter` still work but
+  are deprecated; the current spec removes them on July 1, 2027 (Torn's December 8 post
+  said June 1).
+- `Config.http_status_codes` and `TORN_HTTP_STATUS_CODES` opt in to
+  `X-Http-Status-Codes: true` on v2 (off by default). `transport.Request` gains
+  `http_status_codes` (default false), which custom transports should honor.
+- Key-log rows gain `is_cached` and `parameters`; organized-crime reward items gain
+  `uids`. They decode as `Presence` so payloads stored earlier still decode; strict mode
+  reports them as missing.
+- `torn/stats` communication accepts the January 1, 2027 shape without `mails_friends`,
+  `mails_coworkers` and `mails_spouses`; those fields become `Presence(i64)`, which
+  changes code that reads them.
+
 ## 1.0.0 — 2026-12-05
 
 First public release. Supports Torn API v2 6.22.0 and requires Zig 0.17.0 (no

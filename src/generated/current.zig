@@ -2,9 +2,9 @@
 const model = @import("../model.zig");
 pub const source_json = @embedFile("current-contract.json");
 /// OpenAPI `info.version` of the embedded contract.
-pub const spec_version = "6.22.0";
+pub const spec_version = "6.24.1";
 /// SHA-256 of the embedded contract bytes.
-pub const spec_sha256 = "62381b31be154d683001af940314ff9f666f16c1f3ff85f6b63c36267c8796fd";
+pub const spec_sha256 = "52bf2ba3d46a1dc569e2f5779fc31f1b719cd5d88f1ef980476eff79606623f8";
 pub const RaceClassEnum = model.Open(enum {
     A,
     B,
@@ -10035,7 +10035,11 @@ pub const FactionCrimeUser = struct {
 pub const FactionCrimeRewardItem = struct {
     id: ItemId,
     quantity: i64,
-    pub const json_schema = "{\"required\":[\"id\",\"quantity\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ItemId\"},\"quantity\":{\"type\":\"integer\",\"format\":\"int32\"}},\"type\":\"object\"}";
+    uids: model.Presence([]const ItemUid) = .absent,
+    pub const json_schema = "{\"required\":[\"id\",\"quantity\",\"uids\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ItemId\"},\"quantity\":{\"type\":\"integer\",\"format\":\"int32\"},\"uids\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ItemUid\"}}},\"type\":\"object\"}";
+    pub const relaxed_fields = .{
+        "uids",
+    };
 };
 pub const FactionCrimeRewardPayout = struct {
     type: FactionOrganizedCrimePayoutType,
@@ -10748,10 +10752,35 @@ pub const ForumPostsResponse = struct {
     _metadata: RequestMetadataWithLinks,
     pub const json_schema = "{\"required\":[\"posts\",\"_metadata\"],\"properties\":{\"posts\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ForumPost\"}},\"_metadata\":{\"$ref\":\"#/components/schemas/RequestMetadataWithLinks\"}},\"type\":\"object\"}";
 };
+pub const ForumSearchPost = struct {
+    id: ForumPostId,
+    thread_id: ForumThreadId,
+    author: ForumThreadAuthor,
+    is_legacy: bool,
+    is_topic: bool,
+    is_edited: bool,
+    is_pinned: bool,
+    created_time: i64,
+    edited_by: ?UserId,
+    has_quote: bool,
+    quoted_post_id: ?i64,
+    content: []const u8,
+    likes: i64,
+    dislikes: i64,
+    thread_title: []const u8,
+    forum_id: ForumId,
+    pub const json_schema = "{\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ForumPostId\"},\"thread_id\":{\"$ref\":\"#/components/schemas/ForumThreadId\"},\"author\":{\"$ref\":\"#/components/schemas/ForumThreadAuthor\"},\"is_legacy\":{\"description\":\"Indicates whether post was made using the old formatting engine which doesn't use HTML.\",\"type\":\"boolean\"},\"is_topic\":{\"type\":\"boolean\"},\"is_edited\":{\"type\":\"boolean\"},\"is_pinned\":{\"type\":\"boolean\"},\"created_time\":{\"type\":\"integer\",\"format\":\"int32\"},\"edited_by\":{\"description\":\"'edited_by' is null when 'is_edited' is false.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/UserId\"},{\"type\":\"null\"}]},\"has_quote\":{\"type\":\"boolean\"},\"quoted_post_id\":{\"description\":\"'quoted_post_id' is null when 'has_quote' is false.\",\"oneOf\":[{\"type\":\"integer\",\"format\":\"int32\"},{\"type\":\"null\"}]},\"content\":{\"description\":\"depending on the input 'cat' parameter, this will either return raw value (with HTML) or plain text. Legacy posts are returned as is, they can't be stripped of tags.\",\"type\":\"string\"},\"likes\":{\"type\":\"integer\",\"format\":\"int32\"},\"dislikes\":{\"type\":\"integer\",\"format\":\"int32\"},\"thread_title\":{\"type\":\"string\"},\"forum_id\":{\"$ref\":\"#/components/schemas/ForumId\"}},\"required\":[\"id\",\"thread_id\",\"author\",\"is_legacy\",\"is_topic\",\"is_edited\",\"is_pinned\",\"created_time\",\"edited_by\",\"has_quote\",\"quoted_post_id\",\"content\",\"likes\",\"dislikes\",\"thread_title\",\"forum_id\"]}";
+};
+pub const ForumSearchResponse = struct {
+    search: []const ForumSearchPost,
+    _metadata: RequestMetadataWithLinksAndTotal,
+    pub const json_schema = "{\"required\":[\"search\",\"_metadata\"],\"properties\":{\"search\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ForumSearchPost\"}},\"_metadata\":{\"$ref\":\"#/components/schemas/RequestMetadataWithLinksAndTotal\"}},\"type\":\"object\"}";
+};
 pub const ForumSelectionName = union(enum) {
     named: model.Open(enum {
         categories,
         posts,
+        search,
         thread,
         threads,
         lookup,
@@ -10764,6 +10793,33 @@ pub const ForumLookupResponse = struct {
     selections: []const ForumSelectionName,
     pub const json_schema = "{\"required\":[\"selections\"],\"properties\":{\"selections\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ForumSelectionName\"}}},\"type\":\"object\"}";
 };
+pub const KeyLogParameterNameEnum = model.Open(enum {
+    bonus,
+    cache,
+    cat,
+    cursor,
+    filters,
+    from,
+    id,
+    ids,
+    legacy,
+    limit,
+    log,
+    name,
+    nanostamp,
+    offset,
+    report,
+    sort,
+    sortby,
+    stat,
+    striptags,
+    stripTags,
+    target,
+    @"test",
+    timestamp,
+    to,
+    type,
+});
 pub const KeyLogResponse = struct {
     log: []const struct {
         timestamp: i64,
@@ -10777,9 +10833,15 @@ pub const KeyLogResponse = struct {
         },
         comment: model.Presence(?[]const u8) = .absent,
         ip: []const u8,
-        pub const json_schema = "{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"}},\"type\":\"object\"}";
+        parameters: model.Presence([]const struct {
+            name: KeyLogParameterNameEnum,
+            value: []const u8,
+            pub const json_schema = "{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"type\":\"string\"}},\"type\":\"object\"}";
+        }) = .absent,
+        is_cached: model.Presence(bool) = .absent,
+        pub const json_schema = "{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"},\"parameters\":{\"type\":\"array\",\"items\":{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"type\":\"string\"}},\"type\":\"object\"}},\"is_cached\":{\"type\":\"boolean\"}},\"type\":\"object\"}";
     },
-    pub const json_schema = "{\"required\":[\"log\"],\"properties\":{\"log\":{\"type\":\"array\",\"items\":{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"}},\"type\":\"object\"}}},\"type\":\"object\"}";
+    pub const json_schema = "{\"required\":[\"log\"],\"properties\":{\"log\":{\"type\":\"array\",\"items\":{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\",\"parameters\",\"is_cached\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"},\"parameters\":{\"type\":\"array\",\"items\":{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"type\":\"string\"}},\"type\":\"object\"}},\"is_cached\":{\"type\":\"boolean\"}},\"type\":\"object\"}}},\"type\":\"object\"}";
 };
 pub const KeyInfoAvailableLog = struct {
     category_id: LogCategoryId,
@@ -11508,11 +11570,11 @@ pub const TornCityStatsResponse = struct {
             messages: i64,
             total_messages: i64,
             friends: model.Presence(i64) = .absent,
-            mails_friends: i64,
+            mails_friends: model.Presence(i64) = .absent,
             coworkers: model.Presence(i64) = .absent,
-            mails_coworkers: i64,
+            mails_coworkers: model.Presence(i64) = .absent,
             spouses: model.Presence(i64) = .absent,
-            mails_spouses: i64,
+            mails_spouses: model.Presence(i64) = .absent,
             mails_faction: i64,
             mails_total: i64,
             chats: i64,
@@ -11527,7 +11589,7 @@ pub const TornCityStatsResponse = struct {
             forum_threads: i64,
             forum_likes: i64,
             forum_dislikes: i64,
-            pub const json_schema = "{\"required\":[\"messages\",\"mails_friends\",\"mails_coworkers\",\"mails_spouses\",\"mails_faction\",\"mails_total\",\"chats\",\"articles\",\"article_views\",\"article_reads\",\"events\",\"total_events\",\"forum_posts\",\"forum_threads\",\"forum_likes\",\"forum_dislikes\",\"total_messages\",\"classified_ads_placed\",\"personals_placed\"],\"properties\":{\"messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"friends\":{\"description\":\"Replaced with 'mails_friends' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_friends\":{\"type\":\"integer\",\"format\":\"int64\"},\"coworkers\":{\"description\":\"Replaced with 'mails_coworkers' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_coworkers\":{\"type\":\"integer\",\"format\":\"int64\"},\"spouses\":{\"description\":\"Replaced with 'mails_spouses' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_spouses\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_faction\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"chats\":{\"type\":\"integer\",\"format\":\"int64\"},\"articles\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_views\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_reads\":{\"type\":\"integer\",\"format\":\"int64\"},\"classified_ads_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"personals_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"events\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_events\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_posts\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_threads\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_likes\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_dislikes\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"}";
+            pub const json_schema = "{\"required\":[\"messages\",\"mails_faction\",\"mails_total\",\"chats\",\"articles\",\"article_views\",\"article_reads\",\"events\",\"total_events\",\"forum_posts\",\"forum_threads\",\"forum_likes\",\"forum_dislikes\",\"total_messages\",\"classified_ads_placed\",\"personals_placed\"],\"properties\":{\"messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"friends\":{\"description\":\"Replaced with 'mails_friends' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_friends\":{\"type\":\"integer\",\"format\":\"int64\"},\"coworkers\":{\"description\":\"Replaced with 'mails_coworkers' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_coworkers\":{\"type\":\"integer\",\"format\":\"int64\"},\"spouses\":{\"description\":\"Replaced with 'mails_spouses' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_spouses\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_faction\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"chats\":{\"type\":\"integer\",\"format\":\"int64\"},\"articles\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_views\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_reads\":{\"type\":\"integer\",\"format\":\"int64\"},\"classified_ads_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"personals_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"events\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_events\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_posts\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_threads\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_likes\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_dislikes\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"}";
         },
         other: struct {
             logins: i64,
@@ -11540,7 +11602,7 @@ pub const TornCityStatsResponse = struct {
             users_daily: i64,
             pub const json_schema = "{\"required\":[\"users_daily\",\"gym_trains\",\"logins\",\"years_played\",\"merits_bought\",\"energy_refills\",\"company_trains\",\"stat_enhancers_used\"],\"properties\":{\"logins\":{\"type\":\"integer\",\"format\":\"int64\"},\"years_played\":{\"type\":\"integer\",\"format\":\"int64\"},\"merits_bought\":{\"type\":\"integer\",\"format\":\"int64\"},\"energy_refills\":{\"type\":\"integer\",\"format\":\"int64\"},\"company_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"stat_enhancers_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"gym_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"users_daily\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"}";
         },
-        pub const json_schema = "{\"required\":[\"users\",\"items\",\"trading\",\"currency\",\"attacking\",\"jobs\",\"jail\",\"hospital\",\"drugs\",\"traveling\",\"bounties\",\"crimes\",\"communication\",\"other\"],\"properties\":{\"users\":{\"required\":[\"total\",\"male\",\"female\",\"enby\",\"married\"],\"properties\":{\"total\":{\"type\":\"integer\",\"format\":\"int64\"},\"male\":{\"type\":\"integer\",\"format\":\"int64\"},\"female\":{\"type\":\"integer\",\"format\":\"int64\"},\"enby\":{\"type\":\"integer\",\"format\":\"int64\"},\"married\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"items\":{\"required\":[\"found_in_city\",\"found_in_dump\",\"trashed\",\"total\"],\"properties\":{\"found_in_city\":{\"type\":\"integer\",\"format\":\"int64\"},\"found_in_dump\":{\"type\":\"integer\",\"format\":\"int64\"},\"trashed\":{\"type\":\"integer\",\"format\":\"int64\"},\"total\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"trading\":{\"required\":[\"sold_on_market\",\"sold_in_bazaar\",\"sold_points\",\"bazaar_profit\",\"auctions\",\"trades\",\"items_sent\"],\"properties\":{\"sold_on_market\":{\"type\":\"integer\",\"format\":\"int64\"},\"sold_in_bazaar\":{\"type\":\"integer\",\"format\":\"int64\"},\"sold_points\":{\"type\":\"integer\",\"format\":\"int64\"},\"bazaar_profit\":{\"type\":\"integer\",\"format\":\"int64\"},\"auctions\":{\"type\":\"integer\",\"format\":\"int64\"},\"trades\":{\"type\":\"integer\",\"format\":\"int64\"},\"items_sent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"currency\":{\"required\":[\"points_bought\",\"points_average_cost\",\"money_on_hand\",\"money_on_hand_average\",\"money_in_bank\",\"points_total\",\"points_players\",\"points_factions\",\"points_market\",\"points_used\"],\"properties\":{\"money_on_hand\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_on_hand_average\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_in_bank\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_players\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_factions\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_market\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_bought\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_average_cost\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"attacking\":{\"required\":[\"wars_ranked\",\"wars_territory\",\"wars_raid\",\"attacks_won\",\"attacks_lost\",\"attacks_stalemated\",\"attacks_stealthed\",\"escapes\",\"hits\",\"misses\",\"critical_hits\",\"rounds_fired\",\"money_mugged\",\"respect_gained\"],\"properties\":{\"attacks_won\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_lost\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_stalemated\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_stealthed\":{\"type\":\"integer\",\"format\":\"int64\"},\"escapes\":{\"type\":\"integer\",\"format\":\"int64\"},\"hits\":{\"type\":\"integer\",\"format\":\"int64\"},\"misses\":{\"type\":\"integer\",\"format\":\"int64\"},\"critical_hits\":{\"type\":\"integer\",\"format\":\"int64\"},\"rounds_fired\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_mugged\":{\"type\":\"integer\",\"format\":\"int64\"},\"respect_gained\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_ranked\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_territory\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_raid\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"jobs\":{\"required\":[\"army\",\"grocer\",\"casino\",\"education\",\"medical\",\"law\",\"company\",\"unemployed\"],\"properties\":{\"army\":{\"type\":\"integer\",\"format\":\"int64\"},\"grocer\":{\"type\":\"integer\",\"format\":\"int64\"},\"casino\":{\"type\":\"integer\",\"format\":\"int64\"},\"education\":{\"type\":\"integer\",\"format\":\"int64\"},\"medical\":{\"type\":\"integer\",\"format\":\"int64\"},\"law\":{\"type\":\"integer\",\"format\":\"int64\"},\"company\":{\"type\":\"integer\",\"format\":\"int64\"},\"unemployed\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"jail\":{\"required\":[\"jailings\",\"busts\",\"busts_failed\",\"bails\",\"bails_spent\"],\"properties\":{\"jailings\":{\"type\":\"integer\",\"format\":\"int64\"},\"busts\":{\"type\":\"integer\",\"format\":\"int64\"},\"busts_failed\":{\"type\":\"integer\",\"format\":\"int64\"},\"bails\":{\"type\":\"integer\",\"format\":\"int64\"},\"bails_spent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"hospital\":{\"required\":[\"trips\",\"medical_items_used\",\"revives\"],\"properties\":{\"trips\":{\"type\":\"integer\",\"format\":\"int64\"},\"medical_items_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"revives\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"drugs\":{\"required\":[\"total_used\",\"overdoses\",\"cannabis\",\"ecstasy\",\"ketamine\",\"lsd\",\"opium\",\"shrooms\",\"speed\",\"pcp\",\"xanax\",\"vicodin\"],\"properties\":{\"total_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"overdoses\":{\"type\":\"integer\",\"format\":\"int64\"},\"cannabis\":{\"type\":\"integer\",\"format\":\"int64\"},\"ecstasy\":{\"type\":\"integer\",\"format\":\"int64\"},\"ketamine\":{\"type\":\"integer\",\"format\":\"int64\"},\"lsd\":{\"type\":\"integer\",\"format\":\"int64\"},\"opium\":{\"type\":\"integer\",\"format\":\"int64\"},\"shrooms\":{\"type\":\"integer\",\"format\":\"int64\"},\"speed\":{\"type\":\"integer\",\"format\":\"int64\"},\"pcp\":{\"type\":\"integer\",\"format\":\"int64\"},\"xanax\":{\"type\":\"integer\",\"format\":\"int64\"},\"vicodin\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"traveling\":{\"required\":[\"canada\",\"items_bought_abroad\",\"total_trips\",\"argentina\",\"mexico\",\"united_arab_emirates\",\"hawaii\",\"japan\",\"united_kingdom\",\"south_africa\",\"switzerland\",\"china\",\"cayman_islands\"],\"properties\":{\"items_bought_abroad\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_trips\":{\"type\":\"integer\",\"format\":\"int64\"},\"argentina\":{\"type\":\"integer\",\"format\":\"int64\"},\"mexico\":{\"type\":\"integer\",\"format\":\"int64\"},\"united_arab_emirates\":{\"type\":\"integer\",\"format\":\"int64\"},\"hawaii\":{\"type\":\"integer\",\"format\":\"int64\"},\"japan\":{\"type\":\"integer\",\"format\":\"int64\"},\"united_kingdom\":{\"type\":\"integer\",\"format\":\"int64\"},\"south_africa\":{\"type\":\"integer\",\"format\":\"int64\"},\"switzerland\":{\"type\":\"integer\",\"format\":\"int64\"},\"china\":{\"type\":\"integer\",\"format\":\"int64\"},\"cayman_islands\":{\"type\":\"integer\",\"format\":\"int64\"},\"canada\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"bounties\":{\"required\":[\"placed\",\"money_spent\"],\"properties\":{\"placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_spent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"crimes\":{\"required\":[\"total\",\"today\",\"jail_sentences\"],\"properties\":{\"total\":{\"type\":\"integer\",\"format\":\"int64\"},\"today\":{\"type\":\"integer\",\"format\":\"int64\"},\"jail_sentences\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"communication\":{\"required\":[\"messages\",\"mails_friends\",\"mails_coworkers\",\"mails_spouses\",\"mails_faction\",\"mails_total\",\"chats\",\"articles\",\"article_views\",\"article_reads\",\"events\",\"total_events\",\"forum_posts\",\"forum_threads\",\"forum_likes\",\"forum_dislikes\",\"total_messages\",\"classified_ads_placed\",\"personals_placed\"],\"properties\":{\"messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"friends\":{\"description\":\"Replaced with 'mails_friends' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_friends\":{\"type\":\"integer\",\"format\":\"int64\"},\"coworkers\":{\"description\":\"Replaced with 'mails_coworkers' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_coworkers\":{\"type\":\"integer\",\"format\":\"int64\"},\"spouses\":{\"description\":\"Replaced with 'mails_spouses' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_spouses\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_faction\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"chats\":{\"type\":\"integer\",\"format\":\"int64\"},\"articles\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_views\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_reads\":{\"type\":\"integer\",\"format\":\"int64\"},\"classified_ads_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"personals_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"events\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_events\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_posts\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_threads\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_likes\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_dislikes\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"other\":{\"required\":[\"users_daily\",\"gym_trains\",\"logins\",\"years_played\",\"merits_bought\",\"energy_refills\",\"company_trains\",\"stat_enhancers_used\"],\"properties\":{\"logins\":{\"type\":\"integer\",\"format\":\"int64\"},\"years_played\":{\"type\":\"integer\",\"format\":\"int64\"},\"merits_bought\":{\"type\":\"integer\",\"format\":\"int64\"},\"energy_refills\":{\"type\":\"integer\",\"format\":\"int64\"},\"company_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"stat_enhancers_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"gym_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"users_daily\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"}},\"type\":\"object\"}";
+        pub const json_schema = "{\"required\":[\"users\",\"items\",\"trading\",\"currency\",\"attacking\",\"jobs\",\"jail\",\"hospital\",\"drugs\",\"traveling\",\"bounties\",\"crimes\",\"communication\",\"other\"],\"properties\":{\"users\":{\"required\":[\"total\",\"male\",\"female\",\"enby\",\"married\"],\"properties\":{\"total\":{\"type\":\"integer\",\"format\":\"int64\"},\"male\":{\"type\":\"integer\",\"format\":\"int64\"},\"female\":{\"type\":\"integer\",\"format\":\"int64\"},\"enby\":{\"type\":\"integer\",\"format\":\"int64\"},\"married\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"items\":{\"required\":[\"found_in_city\",\"found_in_dump\",\"trashed\",\"total\"],\"properties\":{\"found_in_city\":{\"type\":\"integer\",\"format\":\"int64\"},\"found_in_dump\":{\"type\":\"integer\",\"format\":\"int64\"},\"trashed\":{\"type\":\"integer\",\"format\":\"int64\"},\"total\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"trading\":{\"required\":[\"sold_on_market\",\"sold_in_bazaar\",\"sold_points\",\"bazaar_profit\",\"auctions\",\"trades\",\"items_sent\"],\"properties\":{\"sold_on_market\":{\"type\":\"integer\",\"format\":\"int64\"},\"sold_in_bazaar\":{\"type\":\"integer\",\"format\":\"int64\"},\"sold_points\":{\"type\":\"integer\",\"format\":\"int64\"},\"bazaar_profit\":{\"type\":\"integer\",\"format\":\"int64\"},\"auctions\":{\"type\":\"integer\",\"format\":\"int64\"},\"trades\":{\"type\":\"integer\",\"format\":\"int64\"},\"items_sent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"currency\":{\"required\":[\"points_bought\",\"points_average_cost\",\"money_on_hand\",\"money_on_hand_average\",\"money_in_bank\",\"points_total\",\"points_players\",\"points_factions\",\"points_market\",\"points_used\"],\"properties\":{\"money_on_hand\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_on_hand_average\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_in_bank\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_players\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_factions\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_market\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_bought\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_average_cost\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"attacking\":{\"required\":[\"wars_ranked\",\"wars_territory\",\"wars_raid\",\"attacks_won\",\"attacks_lost\",\"attacks_stalemated\",\"attacks_stealthed\",\"escapes\",\"hits\",\"misses\",\"critical_hits\",\"rounds_fired\",\"money_mugged\",\"respect_gained\"],\"properties\":{\"attacks_won\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_lost\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_stalemated\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_stealthed\":{\"type\":\"integer\",\"format\":\"int64\"},\"escapes\":{\"type\":\"integer\",\"format\":\"int64\"},\"hits\":{\"type\":\"integer\",\"format\":\"int64\"},\"misses\":{\"type\":\"integer\",\"format\":\"int64\"},\"critical_hits\":{\"type\":\"integer\",\"format\":\"int64\"},\"rounds_fired\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_mugged\":{\"type\":\"integer\",\"format\":\"int64\"},\"respect_gained\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_ranked\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_territory\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_raid\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"jobs\":{\"required\":[\"army\",\"grocer\",\"casino\",\"education\",\"medical\",\"law\",\"company\",\"unemployed\"],\"properties\":{\"army\":{\"type\":\"integer\",\"format\":\"int64\"},\"grocer\":{\"type\":\"integer\",\"format\":\"int64\"},\"casino\":{\"type\":\"integer\",\"format\":\"int64\"},\"education\":{\"type\":\"integer\",\"format\":\"int64\"},\"medical\":{\"type\":\"integer\",\"format\":\"int64\"},\"law\":{\"type\":\"integer\",\"format\":\"int64\"},\"company\":{\"type\":\"integer\",\"format\":\"int64\"},\"unemployed\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"jail\":{\"required\":[\"jailings\",\"busts\",\"busts_failed\",\"bails\",\"bails_spent\"],\"properties\":{\"jailings\":{\"type\":\"integer\",\"format\":\"int64\"},\"busts\":{\"type\":\"integer\",\"format\":\"int64\"},\"busts_failed\":{\"type\":\"integer\",\"format\":\"int64\"},\"bails\":{\"type\":\"integer\",\"format\":\"int64\"},\"bails_spent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"hospital\":{\"required\":[\"trips\",\"medical_items_used\",\"revives\"],\"properties\":{\"trips\":{\"type\":\"integer\",\"format\":\"int64\"},\"medical_items_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"revives\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"drugs\":{\"required\":[\"total_used\",\"overdoses\",\"cannabis\",\"ecstasy\",\"ketamine\",\"lsd\",\"opium\",\"shrooms\",\"speed\",\"pcp\",\"xanax\",\"vicodin\"],\"properties\":{\"total_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"overdoses\":{\"type\":\"integer\",\"format\":\"int64\"},\"cannabis\":{\"type\":\"integer\",\"format\":\"int64\"},\"ecstasy\":{\"type\":\"integer\",\"format\":\"int64\"},\"ketamine\":{\"type\":\"integer\",\"format\":\"int64\"},\"lsd\":{\"type\":\"integer\",\"format\":\"int64\"},\"opium\":{\"type\":\"integer\",\"format\":\"int64\"},\"shrooms\":{\"type\":\"integer\",\"format\":\"int64\"},\"speed\":{\"type\":\"integer\",\"format\":\"int64\"},\"pcp\":{\"type\":\"integer\",\"format\":\"int64\"},\"xanax\":{\"type\":\"integer\",\"format\":\"int64\"},\"vicodin\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"traveling\":{\"required\":[\"canada\",\"items_bought_abroad\",\"total_trips\",\"argentina\",\"mexico\",\"united_arab_emirates\",\"hawaii\",\"japan\",\"united_kingdom\",\"south_africa\",\"switzerland\",\"china\",\"cayman_islands\"],\"properties\":{\"items_bought_abroad\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_trips\":{\"type\":\"integer\",\"format\":\"int64\"},\"argentina\":{\"type\":\"integer\",\"format\":\"int64\"},\"mexico\":{\"type\":\"integer\",\"format\":\"int64\"},\"united_arab_emirates\":{\"type\":\"integer\",\"format\":\"int64\"},\"hawaii\":{\"type\":\"integer\",\"format\":\"int64\"},\"japan\":{\"type\":\"integer\",\"format\":\"int64\"},\"united_kingdom\":{\"type\":\"integer\",\"format\":\"int64\"},\"south_africa\":{\"type\":\"integer\",\"format\":\"int64\"},\"switzerland\":{\"type\":\"integer\",\"format\":\"int64\"},\"china\":{\"type\":\"integer\",\"format\":\"int64\"},\"cayman_islands\":{\"type\":\"integer\",\"format\":\"int64\"},\"canada\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"bounties\":{\"required\":[\"placed\",\"money_spent\"],\"properties\":{\"placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_spent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"crimes\":{\"required\":[\"total\",\"today\",\"jail_sentences\"],\"properties\":{\"total\":{\"type\":\"integer\",\"format\":\"int64\"},\"today\":{\"type\":\"integer\",\"format\":\"int64\"},\"jail_sentences\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"communication\":{\"required\":[\"messages\",\"mails_faction\",\"mails_total\",\"chats\",\"articles\",\"article_views\",\"article_reads\",\"events\",\"total_events\",\"forum_posts\",\"forum_threads\",\"forum_likes\",\"forum_dislikes\",\"total_messages\",\"classified_ads_placed\",\"personals_placed\"],\"properties\":{\"messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"friends\":{\"description\":\"Replaced with 'mails_friends' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_friends\":{\"type\":\"integer\",\"format\":\"int64\"},\"coworkers\":{\"description\":\"Replaced with 'mails_coworkers' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_coworkers\":{\"type\":\"integer\",\"format\":\"int64\"},\"spouses\":{\"description\":\"Replaced with 'mails_spouses' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_spouses\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_faction\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"chats\":{\"type\":\"integer\",\"format\":\"int64\"},\"articles\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_views\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_reads\":{\"type\":\"integer\",\"format\":\"int64\"},\"classified_ads_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"personals_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"events\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_events\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_posts\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_threads\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_likes\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_dislikes\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"other\":{\"required\":[\"users_daily\",\"gym_trains\",\"logins\",\"years_played\",\"merits_bought\",\"energy_refills\",\"company_trains\",\"stat_enhancers_used\"],\"properties\":{\"logins\":{\"type\":\"integer\",\"format\":\"int64\"},\"years_played\":{\"type\":\"integer\",\"format\":\"int64\"},\"merits_bought\":{\"type\":\"integer\",\"format\":\"int64\"},\"energy_refills\":{\"type\":\"integer\",\"format\":\"int64\"},\"company_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"stat_enhancers_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"gym_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"users_daily\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"}},\"type\":\"object\"}";
     },
     pub const json_schema = "{\"required\":[\"stats\"],\"properties\":{\"stats\":{\"required\":[\"users\",\"items\",\"trading\",\"currency\",\"attacking\",\"jobs\",\"jail\",\"hospital\",\"drugs\",\"traveling\",\"bounties\",\"crimes\",\"communication\",\"other\"],\"properties\":{\"users\":{\"required\":[\"total\",\"male\",\"female\",\"enby\",\"married\"],\"properties\":{\"total\":{\"type\":\"integer\",\"format\":\"int64\"},\"male\":{\"type\":\"integer\",\"format\":\"int64\"},\"female\":{\"type\":\"integer\",\"format\":\"int64\"},\"enby\":{\"type\":\"integer\",\"format\":\"int64\"},\"married\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"items\":{\"required\":[\"found_in_city\",\"found_in_dump\",\"trashed\",\"total\"],\"properties\":{\"found_in_city\":{\"type\":\"integer\",\"format\":\"int64\"},\"found_in_dump\":{\"type\":\"integer\",\"format\":\"int64\"},\"trashed\":{\"type\":\"integer\",\"format\":\"int64\"},\"total\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"trading\":{\"required\":[\"sold_on_market\",\"sold_in_bazaar\",\"sold_points\",\"bazaar_profit\",\"auctions\",\"trades\",\"items_sent\"],\"properties\":{\"sold_on_market\":{\"type\":\"integer\",\"format\":\"int64\"},\"sold_in_bazaar\":{\"type\":\"integer\",\"format\":\"int64\"},\"sold_points\":{\"type\":\"integer\",\"format\":\"int64\"},\"bazaar_profit\":{\"type\":\"integer\",\"format\":\"int64\"},\"auctions\":{\"type\":\"integer\",\"format\":\"int64\"},\"trades\":{\"type\":\"integer\",\"format\":\"int64\"},\"items_sent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"currency\":{\"required\":[\"points_bought\",\"points_average_cost\",\"money_on_hand\",\"money_on_hand_average\",\"money_in_bank\",\"points_total\",\"points_players\",\"points_factions\",\"points_market\",\"points_used\"],\"properties\":{\"money_on_hand\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_on_hand_average\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_in_bank\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_players\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_factions\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_market\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_bought\":{\"type\":\"integer\",\"format\":\"int64\"},\"points_average_cost\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"attacking\":{\"required\":[\"wars_ranked\",\"wars_territory\",\"wars_raid\",\"attacks_won\",\"attacks_lost\",\"attacks_stalemated\",\"attacks_stealthed\",\"escapes\",\"hits\",\"misses\",\"critical_hits\",\"rounds_fired\",\"money_mugged\",\"respect_gained\"],\"properties\":{\"attacks_won\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_lost\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_stalemated\":{\"type\":\"integer\",\"format\":\"int64\"},\"attacks_stealthed\":{\"type\":\"integer\",\"format\":\"int64\"},\"escapes\":{\"type\":\"integer\",\"format\":\"int64\"},\"hits\":{\"type\":\"integer\",\"format\":\"int64\"},\"misses\":{\"type\":\"integer\",\"format\":\"int64\"},\"critical_hits\":{\"type\":\"integer\",\"format\":\"int64\"},\"rounds_fired\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_mugged\":{\"type\":\"integer\",\"format\":\"int64\"},\"respect_gained\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_ranked\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_territory\":{\"type\":\"integer\",\"format\":\"int64\"},\"wars_raid\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"jobs\":{\"required\":[\"army\",\"grocer\",\"casino\",\"education\",\"medical\",\"law\",\"company\",\"unemployed\"],\"properties\":{\"army\":{\"type\":\"integer\",\"format\":\"int64\"},\"grocer\":{\"type\":\"integer\",\"format\":\"int64\"},\"casino\":{\"type\":\"integer\",\"format\":\"int64\"},\"education\":{\"type\":\"integer\",\"format\":\"int64\"},\"medical\":{\"type\":\"integer\",\"format\":\"int64\"},\"law\":{\"type\":\"integer\",\"format\":\"int64\"},\"company\":{\"type\":\"integer\",\"format\":\"int64\"},\"unemployed\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"jail\":{\"required\":[\"jailings\",\"busts\",\"busts_failed\",\"bails\",\"bails_spent\"],\"properties\":{\"jailings\":{\"type\":\"integer\",\"format\":\"int64\"},\"busts\":{\"type\":\"integer\",\"format\":\"int64\"},\"busts_failed\":{\"type\":\"integer\",\"format\":\"int64\"},\"bails\":{\"type\":\"integer\",\"format\":\"int64\"},\"bails_spent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"hospital\":{\"required\":[\"trips\",\"medical_items_used\",\"revives\"],\"properties\":{\"trips\":{\"type\":\"integer\",\"format\":\"int64\"},\"medical_items_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"revives\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"drugs\":{\"required\":[\"total_used\",\"overdoses\",\"cannabis\",\"ecstasy\",\"ketamine\",\"lsd\",\"opium\",\"shrooms\",\"speed\",\"pcp\",\"xanax\",\"vicodin\"],\"properties\":{\"total_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"overdoses\":{\"type\":\"integer\",\"format\":\"int64\"},\"cannabis\":{\"type\":\"integer\",\"format\":\"int64\"},\"ecstasy\":{\"type\":\"integer\",\"format\":\"int64\"},\"ketamine\":{\"type\":\"integer\",\"format\":\"int64\"},\"lsd\":{\"type\":\"integer\",\"format\":\"int64\"},\"opium\":{\"type\":\"integer\",\"format\":\"int64\"},\"shrooms\":{\"type\":\"integer\",\"format\":\"int64\"},\"speed\":{\"type\":\"integer\",\"format\":\"int64\"},\"pcp\":{\"type\":\"integer\",\"format\":\"int64\"},\"xanax\":{\"type\":\"integer\",\"format\":\"int64\"},\"vicodin\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"traveling\":{\"required\":[\"canada\",\"items_bought_abroad\",\"total_trips\",\"argentina\",\"mexico\",\"united_arab_emirates\",\"hawaii\",\"japan\",\"united_kingdom\",\"south_africa\",\"switzerland\",\"china\",\"cayman_islands\"],\"properties\":{\"items_bought_abroad\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_trips\":{\"type\":\"integer\",\"format\":\"int64\"},\"argentina\":{\"type\":\"integer\",\"format\":\"int64\"},\"mexico\":{\"type\":\"integer\",\"format\":\"int64\"},\"united_arab_emirates\":{\"type\":\"integer\",\"format\":\"int64\"},\"hawaii\":{\"type\":\"integer\",\"format\":\"int64\"},\"japan\":{\"type\":\"integer\",\"format\":\"int64\"},\"united_kingdom\":{\"type\":\"integer\",\"format\":\"int64\"},\"south_africa\":{\"type\":\"integer\",\"format\":\"int64\"},\"switzerland\":{\"type\":\"integer\",\"format\":\"int64\"},\"china\":{\"type\":\"integer\",\"format\":\"int64\"},\"cayman_islands\":{\"type\":\"integer\",\"format\":\"int64\"},\"canada\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"bounties\":{\"required\":[\"placed\",\"money_spent\"],\"properties\":{\"placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"money_spent\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"crimes\":{\"required\":[\"total\",\"today\",\"jail_sentences\"],\"properties\":{\"total\":{\"type\":\"integer\",\"format\":\"int64\"},\"today\":{\"type\":\"integer\",\"format\":\"int64\"},\"jail_sentences\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"communication\":{\"required\":[\"messages\",\"mails_friends\",\"mails_coworkers\",\"mails_spouses\",\"mails_faction\",\"mails_total\",\"chats\",\"articles\",\"article_views\",\"article_reads\",\"events\",\"total_events\",\"forum_posts\",\"forum_threads\",\"forum_likes\",\"forum_dislikes\",\"total_messages\",\"classified_ads_placed\",\"personals_placed\"],\"properties\":{\"messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_messages\":{\"type\":\"integer\",\"format\":\"int64\"},\"friends\":{\"description\":\"Replaced with 'mails_friends' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_friends\":{\"type\":\"integer\",\"format\":\"int64\"},\"coworkers\":{\"description\":\"Replaced with 'mails_coworkers' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_coworkers\":{\"type\":\"integer\",\"format\":\"int64\"},\"spouses\":{\"description\":\"Replaced with 'mails_spouses' field. Will be removed on 1st of January 2027.\",\"type\":\"integer\",\"format\":\"int64\",\"deprecated\":true},\"mails_spouses\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_faction\":{\"type\":\"integer\",\"format\":\"int64\"},\"mails_total\":{\"type\":\"integer\",\"format\":\"int64\"},\"chats\":{\"type\":\"integer\",\"format\":\"int64\"},\"articles\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_views\":{\"type\":\"integer\",\"format\":\"int64\"},\"article_reads\":{\"type\":\"integer\",\"format\":\"int64\"},\"classified_ads_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"personals_placed\":{\"type\":\"integer\",\"format\":\"int64\"},\"events\":{\"type\":\"integer\",\"format\":\"int64\"},\"total_events\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_posts\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_threads\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_likes\":{\"type\":\"integer\",\"format\":\"int64\"},\"forum_dislikes\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"},\"other\":{\"required\":[\"users_daily\",\"gym_trains\",\"logins\",\"years_played\",\"merits_bought\",\"energy_refills\",\"company_trains\",\"stat_enhancers_used\"],\"properties\":{\"logins\":{\"type\":\"integer\",\"format\":\"int64\"},\"years_played\":{\"type\":\"integer\",\"format\":\"int64\"},\"merits_bought\":{\"type\":\"integer\",\"format\":\"int64\"},\"energy_refills\":{\"type\":\"integer\",\"format\":\"int64\"},\"company_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"stat_enhancers_used\":{\"type\":\"integer\",\"format\":\"int64\"},\"gym_trains\":{\"type\":\"integer\",\"format\":\"int64\"},\"users_daily\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"}},\"type\":\"object\"}},\"type\":\"object\"}";
 };
@@ -12468,13 +12530,71 @@ pub const TornHeadlinesResponse = struct {
     headlines: []const TornHeadline,
     pub const json_schema = "{\"required\":[\"headlines\"],\"properties\":{\"headlines\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornHeadline\"}}},\"type\":\"object\"}";
 };
+pub const ApiError400 = union(enum) {
+    wrong_fields: ErrorWrongFields,
+    incorrect_category: ErrorIncorrectCategory,
+    only_available_in_api_v1: ErrorOnlyAvailableInApiV1,
+    only_available_in_api_v2: ErrorOnlyAvailableInApiV2,
+    invalid_stat_requested: ErrorInvalidStatRequested,
+    only_category_or_stats_allowed: ErrorOnlyCategoryOrStatsAllowed,
+    incorrect_log_id: ErrorIncorrectLogId,
+    category_selection_unavailable_for_interaction_logs: ErrorCategorySelectionUnavailableForInteractionLogs,
+    unknown_variant: model.Raw,
+};
+pub const ApiError401 = union(enum) {
+    key_empty: ErrorKeyEmpty,
+    incorrect_key: ErrorIncorrectKey,
+    unknown_variant: model.Raw,
+};
+pub const ApiError403 = union(enum) {
+    incorrect_id_entity_relation: ErrorIncorrectIdEntityRelation,
+    ip_blocked: ErrorIpBlocked,
+    key_owner_in_federal_jail: ErrorKeyOwnerInFederalJail,
+    key_temporary_disabled: ErrorKeyTemporaryDisabled,
+    log_unavailable: ErrorLogUnavailable,
+    access_level_too_low: ErrorAccessLevelTooLow,
+    api_key_paused: ErrorApiKeyPaused,
+    unknown_variant: model.Raw,
+};
+pub const ApiError404 = union(enum) {
+    wrong_type: ErrorWrongType,
+    incorrect_id: ErrorIncorrectId,
+    file_does_not_exist: ErrorFileDoesNotExist,
+    city_stats_cron_failed: ErrorCityStatsCronFailed,
+    no_competition_available: ErrorNoCompetitionAvailable,
+    unknown_variant: model.Raw,
+};
+pub const ApiError409 = union(enum) {
+    must_migrate_to_crimes_v2: ErrorMustMigrateToCrimesV2,
+    race_not_finished: ErrorRaceNotFinished,
+    must_migrate_to_organized_crimes_v2: ErrorMustMigrateToOrganizedCrimesV2,
+    endpoint_closed_until_attacking_period: ErrorEndpointClosedUntilAttackingPeriod,
+    unknown_variant: model.Raw,
+};
+pub const ApiError429 = union(enum) {
+    too_many_requests: ErrorTooManyRequests,
+    key_change_cooldown: ErrorKeyChangeCooldown,
+    daily_read_limit_reached: ErrorDailyReadLimitReached,
+    unknown_variant: model.Raw,
+};
+pub const ApiError500 = union(enum) {
+    unknown: ErrorUnknown,
+    key_read_error: ErrorKeyReadError,
+    backend_error: ErrorBackendError,
+    unknown_variant: model.Raw,
+};
+pub const ApiError503 = union(enum) {
+    api_disabled: ErrorApiDisabled,
+    closed_temporarily: ErrorClosedTemporarily,
+    unknown_variant: model.Raw,
+};
 /// Corrected component schemas (`wire_name` and `type` overrides of spec/shared/
 /// spec-overrides.json); strict validation patches them into the embedded contract.
 pub const schema_corrections = [_]struct { name: []const u8, json: []const u8 }{
     .{ .name = "TornItemStats", .json = "{\"required\":[\"id\",\"uid\",\"name\",\"type\",\"sub_type\",\"stats\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ItemId\"},\"uid\":{\"$ref\":\"#/components/schemas/ItemUid\"},\"name\":{\"type\":\"string\"},\"type\":{\"$ref\":\"#/components/schemas/TornItemTypeEnum\"},\"sub_type\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/TornItemWeaponTypeEnum\"},{\"type\":\"null\"}]},\"stats\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemStat\"}}},\"type\":\"object\"}" },
     .{ .name = "TornItemStatsResponse", .json = "{\"required\":[],\"properties\":{\"itemdetails\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemStats\"}},\"itemstats\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemStats\"}}},\"type\":\"object\",\"anyOf\":[{\"required\":[\"itemstats\"]},{\"required\":[\"itemdetails\"]}]}" },
 };
-pub const schema_count = 775;
+pub const schema_count = 786;
 pub const all_types = .{
     RaceClassEnum,
     TornItemStatTitleEnum,
@@ -13074,8 +13194,11 @@ pub const all_types = .{
     ForumThreadsResponse,
     ForumThreadResponse,
     ForumPostsResponse,
+    ForumSearchPost,
+    ForumSearchResponse,
     ForumSelectionName,
     ForumLookupResponse,
+    KeyLogParameterNameEnum,
     KeyLogResponse,
     KeyInfoAvailableLog,
     KeyInfoResponse,
@@ -13251,6 +13374,14 @@ pub const all_types = .{
     TornHalloweenResponse,
     TornHeadline,
     TornHeadlinesResponse,
+    ApiError400,
+    ApiError401,
+    ApiError403,
+    ApiError404,
+    ApiError409,
+    ApiError429,
+    ApiError500,
+    ApiError503,
 };
 pub const all_schema_names = .{
     "RaceClassEnum",
@@ -13851,8 +13982,11 @@ pub const all_schema_names = .{
     "ForumThreadsResponse",
     "ForumThreadResponse",
     "ForumPostsResponse",
+    "ForumSearchPost",
+    "ForumSearchResponse",
     "ForumSelectionName",
     "ForumLookupResponse",
+    "KeyLogParameterNameEnum",
     "KeyLogResponse",
     "KeyInfoAvailableLog",
     "KeyInfoResponse",
@@ -14028,6 +14162,14 @@ pub const all_schema_names = .{
     "TornHalloweenResponse",
     "TornHeadline",
     "TornHeadlinesResponse",
+    "ApiError400",
+    "ApiError401",
+    "ApiError403",
+    "ApiError404",
+    "ApiError409",
+    "ApiError429",
+    "ApiError500",
+    "ApiError503",
 };
 pub fn schemaName(comptime T: type) ?[]const u8 {
     @setEvalBranchQuota(1000000);

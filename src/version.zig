@@ -3,7 +3,7 @@
 const current = @import("generated/current.zig");
 
 /// Semantic version of this SDK package.
-pub const SDK_VERSION = "1.0.0";
+pub const SDK_VERSION = "1.1.0";
 /// OpenAPI `info.version` of the embedded Torn contract.
 pub const SPEC_VERSION = current.spec_version;
 /// SHA-256 (hex) of the embedded contract bytes (`src/generated/current-contract.json`).

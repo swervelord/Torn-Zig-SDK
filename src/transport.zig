@@ -101,6 +101,9 @@ pub const Request = struct {
     api_key: Secret,
     user_agent: []const u8 = version.user_agent,
     max_body_bytes: usize = 64 * 1024 * 1024,
+    /// Send `X-Http-Status-Codes: true` (v2 only; set by the runtime from
+    /// `Config.http_status_codes`). Custom transports should honor it.
+    http_status_codes: bool = false,
 
     pub fn format(_: Request, writer: *std.Io.Writer) std.Io.Writer.Error!void {
         try writer.writeAll("Request{redacted}");
@@ -203,9 +206,11 @@ fn sendWith(client: *std.http.Client, allocator: std.mem.Allocator, io: std.Io, 
     const uri = try std.Uri.parse(request.url);
     const authorization = try std.fmt.allocPrint(allocator, "ApiKey {s}", .{request.api_key.expose()});
     defer allocator.free(authorization);
+    const status_header = [_]std.http.Header{.{ .name = "X-Http-Status-Codes", .value = "true" }};
     var req = try client.request(.GET, uri, .{
         .redirect_behavior = .unhandled,
         .keep_alive = keep_alive,
+        .extra_headers = if (request.http_status_codes) &status_header else &.{},
         .headers = .{
             .authorization = .{ .override = authorization },
             .user_agent = .{ .override = request.user_agent },

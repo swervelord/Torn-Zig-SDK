@@ -122,6 +122,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "timestamp",
             "to",
         }, .required = null },
@@ -134,6 +135,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "timestamp",
             "to",
         }, .required = null },
@@ -248,6 +250,7 @@ pub const capabilities = [_]Capability{
             "limit",
             "offset",
             "sort",
+            "sortby",
             "timestamp",
             "to",
         }, .required = null },
@@ -434,6 +437,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "striptags",
             "timestamp",
             "to",
@@ -447,6 +451,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "striptags",
             "timestamp",
             "to",
@@ -646,6 +651,19 @@ pub const capabilities = [_]Capability{
         }, .required = &.{
             "threadId",
         } },
+    }, .access_level = .public, .v2_enum = true },
+    .{ .resource = "forum", .name = "search", .generic = false, .standalone = true, .legacy = false, .csv = false, .endpoints = &.{
+        .{ .id = "searchForumPosts", .path = "/forum/search", .schema = "ForumSearchResponse", .parameters = &.{
+            "cat",
+            "comment",
+            "cursor",
+            "filters",
+            "key",
+            "name",
+            "striptags",
+            "target",
+            "timestamp",
+        }, .required = null },
     }, .access_level = .public, .v2_enum = true },
     .{ .resource = "forum", .name = "thread", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
         .{ .id = "getForumThread", .path = "/forum/{threadId}/thread", .schema = "ForumThreadResponse", .parameters = &.{
@@ -1305,6 +1323,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "timestamp",
             "to",
         }, .required = null },
@@ -1317,6 +1336,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "timestamp",
             "to",
         }, .required = null },
@@ -1942,6 +1962,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "striptags",
             "timestamp",
             "to",
@@ -1955,6 +1976,7 @@ pub const capabilities = [_]Capability{
             "key",
             "limit",
             "sort",
+            "sortby",
             "striptags",
             "timestamp",
             "to",
@@ -2275,9 +2297,17 @@ pub const force_direct = [_][]const u8{
 };
 pub const RequiredQuery = struct { resource: []const u8, selection: []const u8, parameter: []const u8, required: bool, choices: []const []const u8 };
 pub const required_queries = [_]RequiredQuery{
+    .{ .resource = "user", .selection = "attacks", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
+    } },
     .{ .resource = "user", .selection = "attacks", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
         "ASC",
+    } },
+    .{ .resource = "user", .selection = "attacksfull", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
     } },
     .{ .resource = "user", .selection = "attacksfull", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
@@ -2594,6 +2624,10 @@ pub const required_queries = [_]RequiredQuery{
         "DESC",
         "ASC",
     } },
+    .{ .resource = "user", .selection = "revives", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
+    } },
     .{ .resource = "user", .selection = "revives", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
         "ASC",
@@ -2601,6 +2635,10 @@ pub const required_queries = [_]RequiredQuery{
     .{ .resource = "user", .selection = "revives", .parameter = "striptags", .required = false, .choices = &.{
         "true",
         "false",
+    } },
+    .{ .resource = "user", .selection = "revivesfull", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
     } },
     .{ .resource = "user", .selection = "revivesfull", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
@@ -2622,9 +2660,17 @@ pub const required_queries = [_]RequiredQuery{
         "DESC",
         "ASC",
     } },
+    .{ .resource = "faction", .selection = "attacks", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
+    } },
     .{ .resource = "faction", .selection = "attacks", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
         "ASC",
+    } },
+    .{ .resource = "faction", .selection = "attacksfull", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
     } },
     .{ .resource = "faction", .selection = "attacksfull", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
@@ -2701,6 +2747,12 @@ pub const required_queries = [_]RequiredQuery{
         "expired",
         "available",
         "completed",
+    } },
+    .{ .resource = "faction", .selection = "crimes", .parameter = "sortby", .required = false, .choices = &.{
+        "created_at",
+        "executed_at",
+        "ready_at",
+        "expired_at",
     } },
     .{ .resource = "faction", .selection = "crimes", .parameter = "filters", .required = false, .choices = &.{
         "created_at",
@@ -2789,6 +2841,10 @@ pub const required_queries = [_]RequiredQuery{
         "DESC",
         "ASC",
     } },
+    .{ .resource = "faction", .selection = "revives", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
+    } },
     .{ .resource = "faction", .selection = "revives", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
         "ASC",
@@ -2796,6 +2852,10 @@ pub const required_queries = [_]RequiredQuery{
     .{ .resource = "faction", .selection = "revives", .parameter = "striptags", .required = false, .choices = &.{
         "true",
         "false",
+    } },
+    .{ .resource = "faction", .selection = "revivesfull", .parameter = "sortby", .required = false, .choices = &.{
+        "timestamp",
+        "id",
     } },
     .{ .resource = "faction", .selection = "revivesfull", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
@@ -2887,6 +2947,17 @@ pub const required_queries = [_]RequiredQuery{
     .{ .resource = "forum", .selection = "posts", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
         "ASC",
+    } },
+    .{ .resource = "forum", .selection = "search", .parameter = "filters", .required = false, .choices = &.{
+        "all",
+        "titles",
+        "original_posts",
+        "replies",
+        "polls",
+    } },
+    .{ .resource = "forum", .selection = "search", .parameter = "striptags", .required = false, .choices = &.{
+        "true",
+        "false",
     } },
     .{ .resource = "forum", .selection = "threads", .parameter = "sort", .required = false, .choices = &.{
         "DESC",

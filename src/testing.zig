@@ -24,6 +24,8 @@ pub const Recorded = struct {
     api_key: wire.Secret,
     /// Virtual (or real) time of the send in milliseconds, when a clock is attached.
     at_ms: ?i64,
+    /// Whether the request asked for HTTP status codes (`X-Http-Status-Codes: true`).
+    http_status_codes: bool = false,
     pub fn format(self: Recorded, writer: *std.Io.Writer) std.Io.Writer.Error!void {
         try writer.print("Recorded{{ url={s}, key={f} }}", .{ self.url, self.api_key });
     }
@@ -149,7 +151,7 @@ pub const MockTransport = struct {
             self.allocator.free(url);
             return err;
         };
-        self.requests.appendAssumeCapacity(.{ .url = url, .api_key = .init(key), .at_ms = if (self.clock) |c| c.now_ms else null });
+        self.requests.appendAssumeCapacity(.{ .url = url, .api_key = .init(key), .at_ms = if (self.clock) |c| c.now_ms else null, .http_status_codes = request_value.http_status_codes });
         if (self.next_reply >= self.replies.items.len) return error.UnexpectedRequest;
         const reply = self.replies.items[self.next_reply];
         self.next_reply += 1;

@@ -56,6 +56,13 @@ const Gen = struct {
                 try g.applied_overrides.append(g.a, try g.overrideKey(entry));
                 continue;
             }
+            // `within`: the property lives on an inline object at a dot-separated property
+            // path (arrays descend into their items). Strict metadata keeps the official schema.
+            if (get(entry, "within")) |within| {
+                try g.relaxWithin(object, within.string, property, change);
+                try g.applied_overrides.append(g.a, try g.overrideKey(entry));
+                continue;
+            }
             // Top-level object, or the inline `allOf` part that declares the property.
             if (!try g.relaxObject(object, property, change)) {
                 const all = object.get("allOf") orelse return error.InvalidSpecOverride;
@@ -124,6 +131,27 @@ const Gen = struct {
             }
             try object.put(g.a, "properties", .{ .object = props });
         }
+    }
+    /// Applies a relaxation to the inline object at `path` (dot-separated properties).
+    fn relaxWithin(g: *Gen, object: *std.json.ObjectMap, path: []const u8, property: []const u8, change: []const u8) !void {
+        const dot = std.mem.indexOfScalar(u8, path, '.');
+        const step = if (dot) |i| path[0..i] else path;
+        var props = try (object.get("properties") orelse return error.InvalidSpecOverride).object.clone(g.a);
+        const child = props.get(step) orelse return error.InvalidSpecOverride;
+        if (child != .object) return error.InvalidSpecOverride;
+        var child_object = try child.object.clone(g.a);
+        const is_array = if (child_object.get("type")) |t| t == .string and std.mem.eql(u8, t.string, "array") else false;
+        const inner = if (is_array) child_object.get("items") orelse return error.InvalidSpecOverride else child;
+        if (inner != .object or inner.object.get("$ref") != null) return error.InvalidSpecOverride;
+        var target = try inner.object.clone(g.a);
+        if (dot) |i| {
+            try g.relaxWithin(&target, path[i + 1 ..], property, change);
+        } else if (!try g.relaxObject(&target, property, change)) return error.InvalidSpecOverride;
+        if (is_array) {
+            try child_object.put(g.a, "items", .{ .object = target });
+        } else child_object = target;
+        try props.put(g.a, step, .{ .object = child_object });
+        try object.put(g.a, "properties", .{ .object = props });
     }
     /// Applies one override change to an object schema that declares `property`;
     /// false when this object does not declare it (as required, or as a property).
@@ -951,7 +979,7 @@ pub fn main(init: std.process.Init) !void {
     const cwd = std.Io.Dir.cwd();
     const args = try init.minimal.args.toSlice(a);
     const check = args.len > 1 and std.mem.eql(u8, args[1], "--check");
-    const inputs = .{ "spec/openapi-6.22.0.json", "spec/compatibility-models.json", "spec/openapi-6.22.0.json" };
+    const inputs = .{ "spec/openapi-6.24.1.json", "spec/compatibility-models.json", "spec/openapi-6.24.1.json" };
     const outputs = .{ "src/generated/current.zig", "src/generated/compatibility.zig", "src/generated/operations.zig" };
     // Error codes, access levels and live-verified spec corrections (spec/shared).
     const shared_overrides = try std.json.parseFromSlice(V, a, try cwd.readFileAlloc(io, "spec/shared/spec-overrides.json", a, .limited(1024 * 1024)), .{});

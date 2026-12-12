@@ -102,10 +102,10 @@ test "public inventory and README versions" {
             if (@TypeOf(Token) == type and @hasDecl(Token, "Response") and !@hasDecl(Token, "required_target")) helpers_count += 1;
         };
     }
-    try std.testing.expectEqual(@as(usize, 249), operations.operation_count);
-    try std.testing.expectEqual(@as(usize, 775), current.schema_count);
-    try std.testing.expectEqual(@as(usize, 214), helpers_count);
-    try std.testing.expectEqual(@as(usize, 71), catalog.paginated_count);
+    try std.testing.expectEqual(@as(usize, 250), operations.operation_count);
+    try std.testing.expectEqual(@as(usize, 786), current.schema_count);
+    try std.testing.expectEqual(@as(usize, 215), helpers_count);
+    try std.testing.expectEqual(@as(usize, 72), catalog.paginated_count);
     try std.testing.expectEqual(@as(usize, 7), catalog.generic_paginated_count);
     try std.testing.expectEqual(@as(usize, 3), catalog.csv_count);
     // Conformance scenarios in spec/shared/conformance.

@@ -4,13 +4,13 @@ A typed Zig client for the [Torn API](https://www.torn.com/swagger/index.html), 
 bots, services and scripts. It handles keys, rate limits, retries, batching and
 pagination, and returns typed results that you free with one `deinit`.
 
-- Supports Torn API v2 6.22.0 (all 249 operations), with v1 fallbacks.
+- Supports Torn API v2 6.24.1 (all 250 operations), with v1 fallbacks.
 - Requires Zig 0.17.0. No dependencies beyond the Zig standard library.
 
 ## Install
 
 ```sh
-zig fetch --save git+https://github.com/swervelord/Torn-Zig-SDK#v1.0.0
+zig fetch --save git+https://github.com/swervelord/Torn-Zig-SDK#v1.1.0
 ```
 
 This adds a `torn_zig_sdk` dependency to your `build.zig.zon`. Then import the
@@ -171,6 +171,13 @@ while (try attacks.next()) |attack| {
 }
 ```
 
+Attacks and revives can page by ID with `.sortby = .{ .value = .of(.id) }` (then `from` and `to`
+are IDs), and `getMyFactionOrganizedCrimes` takes `.sortby` with `created_at`,
+`executed_at`, `ready_at` or `expired_at`. The older crime `filters` values and
+`filters=idFilter` still work but are deprecated; the current spec removes them on
+July 1, 2027. `searchForumPosts` (Public key, standalone) pages through Torn's
+cursor links, 20 posts per page and at most 20 searches per player per minute.
+
 The same works for logs (`getMyLogs`), faction news (`getMyFactionNews` with
 `.cat = .of(.attack)`), revives, item market listings and the rest. `PageOptions`
 also takes `limit` (total items) and `direction = .prev`. Every page goes through
@@ -187,7 +194,7 @@ defer result.deinit();
 const failure = result.execution.failure orelse return;
 if (failure.code()) |code| switch (code) {
     .incorrect_key => std.debug.print("code 2: the key is wrong; check TORN_API_KEY\n", .{}),
-    .too_many_requests => std.debug.print("code 5: over 100 requests per minute for this user\n", .{}),
+    .too_many_requests => std.debug.print("code 5: over 100 requests in the last 60 seconds for this user\n", .{}),
     .key_temporary_disabled, .api_key_paused => std.debug.print("code {d}: key paused or owner inactive\n", .{@backingInt(code)}),
     .access_level_too_low => std.debug.print("code 16: this call needs a {s} key\n", .{@tagName(torn.operations.getMyLogs.access_level)}),
     else => std.debug.print("{f}\n", .{failure}),
@@ -197,7 +204,7 @@ if (failure.code()) |code| switch (code) {
 | Code | Meaning | What the SDK does |
 | --- | --- | --- |
 | 2 | Incorrect key | Disables that key, retries with the next one |
-| 5 | Too many requests (100 per minute per user) | Waits for the window or switches key |
+| 5 | Too many requests (100 per user per rolling 60 s) | Waits for the window or switches key |
 | 8 | IP blocked | Fails without retrying |
 | 13 | Key disabled: owner inactive for over 7 days | Disables that key, retries with the next one |
 | 16 | Access level too low | Retries this request with another key |
@@ -210,12 +217,23 @@ if (failure.code()) |code| switch (code) {
 
 ## Rate limits & retries
 
-Torn allows 100 requests per minute per player, across all of that player's keys.
+Torn allows 100 requests per player and 5,000 per IP, each over a rolling 60
+seconds (every request ages out on its own; there is no fixed-minute reset).
 The engine keeps a rolling 60-second window per key and waits (or switches to a key
 with budget) instead of sending a request that would get code 5. Keys of the same
 player share one window when listed together in `Config.key_groups`, or after
-`client.detectKeys()` has looked up their owners. A client-wide budget of 5,000
-requests per minute per IP applies on top.
+`client.detectKeys()` has looked up their owners; a key whose owner is unknown is
+budgeted on its own. A client-wide rolling budget of 5,000 requests per IP applies
+on top. Budgets are local to the engine: other processes or services using the same
+player's keys or IP are invisible to it. Torn logs requests it answers from its own
+cache (`is_cached` in `key/log`), but those use no key quota; responses from the
+SDK's optional cache make no request at all.
+
+Torn currently sends errors with HTTP 200. `Config.http_status_codes = true` (or
+`TORN_HTTP_STATUS_CODES=true`) sends `X-Http-Status-Codes: true` on v2 requests so
+errors carry their real status; Torn plans this as the v2 default on June 1, 2027.
+Either way the JSON error body sets `failure.api_code`, with the HTTP status in
+`failure.http_status`.
 
 Network errors, HTTP 429/500/502/503/504 and transient Torn codes (12, 17, 24, 31)
 are retried with exponential backoff and jitter, honoring `Retry-After`;
@@ -240,7 +258,7 @@ Torn adds enum values and fields over time. Enums decode unknown values as
 `.unknown` with the raw text (compare with `value.eql(.Online)`, print with
 `value.text()`), unions keep unknown shapes as `unknown_variant`, and unknown fields
 stay in the raw JSON (`result.execution.raw`). Pass `.mode = .strict` in the call
-options (or set `TORN_VALIDATION=strict`) to reject anything outside the 6.22.0 spec.
+options (or set `TORN_VALIDATION=strict`) to reject anything outside the 6.24.1 spec.
 
 ## Caching
 
@@ -302,20 +320,20 @@ City Time (UTC): `tctNow`, `formatTct`, `nextTctMidnight`, `msUntilTctMidnight`.
 
 ## Versioning
 
-Semantic versioning. `torn.SDK_VERSION` is `1.0.0`, `torn.SPEC_VERSION` is the Torn
+Semantic versioning. `torn.SDK_VERSION` is `1.1.0`, `torn.SPEC_VERSION` is the Torn
 API version the SDK was generated from, and the default user agent is
 `Torn-Zig-SDK/1.0.0`. See the [CHANGELOG](CHANGELOG.md).
 
 ## Contracts and generation
 
 Types and operations are generated from Torn's OpenAPI spec, pinned in
-`spec/openapi-6.22.0.json`, and embedded in the package, so nothing is read from
+`spec/openapi-6.24.1.json`, and embedded in the package, so nothing is read from
 disk at run time.
 
 `torn.operations` holds every endpoint and `torn.selections` the batching tokens
 (`selections.user.itemmod` and `selections.faction.dirtbombs` are the old names of
 `itemmods` and `dirtybombs`, which Torn renamed in 6.21.0, and send the new names).
-`torn.current` has the 6.22.0 schemas and `torn.compatibility` hand-maintained
+`torn.current` has the 6.24.1 schemas and `torn.compatibility` hand-maintained
 models for combined and v1 responses. More in [docs/models.md](docs/models.md) and
 [docs/runtime.md](docs/runtime.md).
 
@@ -326,7 +344,7 @@ zig build refresh-spec              # download, diff against the pinned spec -> 
 zig build refresh-spec -- --write   # pin spec/openapi-<version>.json and record it in spec/provenance.json
 ```
 
-Then point the `spec/openapi-6.22.0.json` paths in `tools/generate.zig` and
+Then point the `spec/openapi-6.24.1.json` paths in `tools/generate.zig` and
 `tools/generate_routing.zig` at the new file, add new selections to
 `spec/routing-manifest.json` and their levels to `spec/shared/access-levels.json`,
 run `zig build generate`, update the pinned counts in `tools/audit.zig` and

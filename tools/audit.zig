@@ -32,8 +32,8 @@ pub fn main(init: std.process.Init) !void {
     const zon = try cwd.readFileAlloc(io, "build.zig.zon", a, .limited(64 * 1024));
     const needle = try std.fmt.allocPrint(a, ".version = \"{s}\"", .{torn.SDK_VERSION});
     if (std.mem.indexOf(u8, zon, needle) == null) return error.PackageVersionMismatch;
-    if (!std.mem.eql(u8, torn.SPEC_VERSION, "6.22.0")) return error.SpecVersionMismatch;
-    if (torn.current.schema_count != 775 or torn.compatibility.schema_count != 549 or torn.operations.operation_count != 249) return error.PublicInventoryMismatch;
+    if (!std.mem.eql(u8, torn.SPEC_VERSION, "6.24.1")) return error.SpecVersionMismatch;
+    if (torn.current.schema_count != 786 or torn.compatibility.schema_count != 549 or torn.operations.operation_count != 250) return error.PublicInventoryMismatch;
 }
 pub fn equal(a: V, b: V) bool {
     if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;

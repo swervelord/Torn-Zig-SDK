@@ -68,4 +68,5 @@ test {
     _ = @import("behavior_tests.zig");
     _ = @import("redaction_tests.zig");
     _ = @import("inventory_pager_tests.zig");
+    _ = @import("api_6241_tests.zig");
 }
