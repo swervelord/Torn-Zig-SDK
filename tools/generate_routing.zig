@@ -22,7 +22,7 @@ pub fn main(init: std.process.Init) !void {
     const access_order = access_doc.value.object.get("order").?.array.items;
     try w.writeAll("pub const Endpoint = struct { id: []const u8, path: []const u8, parameters: []const []const u8, required: ?[]const []const u8, schema: []const u8 };\n");
     try w.writeAll("pub const Capability = struct { resource: []const u8, name: []const u8, generic: bool, standalone: bool, legacy: bool, csv: bool, endpoints: []const Endpoint, access_level: ?shared.AccessLevel, v2_enum: bool };\npub const capabilities = [_]Capability{\n");
-    const official_spec = try std.json.parseFromSlice(std.json.Value, a, try dir.readFileAlloc(io, "spec/openapi-6.24.1.json", a, .limited(8 * 1024 * 1024)), .{});
+    const official_spec = try std.json.parseFromSlice(std.json.Value, a, try dir.readFileAlloc(io, "spec/openapi-6.28.0.json", a, .limited(8 * 1024 * 1024)), .{});
     for (parsed.value.object.get("capabilities").?.array.items) |cap| {
         const obj = cap.object;
         try w.print("    .{{ .resource = \"{f}\", .name = \"{f}\", .generic = {}, .standalone = {}, .legacy = {}, .csv = {}, .endpoints = &.{{", .{ std.zig.fmtString(obj.get("resource").?.string), std.zig.fmtString(obj.get("name").?.string), obj.get("generic").?.bool, obj.get("standalone").?.bool, obj.get("legacy").?.bool, obj.get("csv").?.bool });
@@ -63,7 +63,7 @@ pub fn main(init: std.process.Init) !void {
     try w.writeAll("};\npub const force_direct = [_][]const u8{\n");
     if (overrides_parsed.value.object.get("force_direct")) |entries| for (entries.array.items) |entry| try w.print("    \"{f}\",\n", .{std.zig.fmtString(entry.string)});
     try w.writeAll("};\n");
-    const official_bytes = try dir.readFileAlloc(io, "spec/openapi-6.24.1.json", a, .limited(8 * 1024 * 1024));
+    const official_bytes = try dir.readFileAlloc(io, "spec/openapi-6.28.0.json", a, .limited(8 * 1024 * 1024));
     const official = try std.json.parseFromSlice(std.json.Value, a, official_bytes, .{});
     try w.writeAll("pub const RequiredQuery = struct { resource: []const u8, selection: []const u8, parameter: []const u8, required: bool, choices: []const []const u8 };\npub const required_queries = [_]RequiredQuery{\n");
     var path_it = official.value.object.get("paths").?.object.iterator();

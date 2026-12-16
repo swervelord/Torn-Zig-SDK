@@ -53,6 +53,12 @@ pub const user = struct {
         pub const access_level: ?shared.AccessLevel = .limited;
         pub const Response = current.UserBazaarResponse;
     };
+    pub const bloodtype = struct {
+        pub const resource = planner.Resource.user;
+        pub const name = "bloodtype";
+        pub const access_level: ?shared.AccessLevel = .minimal;
+        pub const Response = current.UserBloodTypeResponse;
+    };
     pub const bounties = struct {
         pub const resource = planner.Resource.user;
         pub const name = "bounties";
@@ -329,6 +335,12 @@ pub const user = struct {
         pub const access_level: ?shared.AccessLevel = .public;
         pub const Response = current.UserPersonalStatsResponse;
     };
+    pub const playerlists = struct {
+        pub const resource = planner.Resource.user;
+        pub const name = "playerlists";
+        pub const access_level: ?shared.AccessLevel = .limited;
+        pub const Response = current.UserPlayerListsResponse;
+    };
     pub const profile = struct {
         pub const resource = planner.Resource.user;
         pub const name = "profile";
@@ -358,6 +370,12 @@ pub const user = struct {
         pub const name = "racingrecords";
         pub const access_level: ?shared.AccessLevel = .minimal;
         pub const Response = current.UserRacingRecordsResponse;
+    };
+    pub const referrals = struct {
+        pub const resource = planner.Resource.user;
+        pub const name = "referrals";
+        pub const access_level: ?shared.AccessLevel = .minimal;
+        pub const Response = current.UserReferralsResponse;
     };
     pub const refills = struct {
         pub const resource = planner.Resource.user;
@@ -638,7 +656,7 @@ pub const faction = struct {
         pub const resource = planner.Resource.faction;
         pub const name = "news";
         pub const access_level: ?shared.AccessLevel = .minimal;
-        pub const Response = current.NewsResponse;
+        pub const Response = current.FactionNewsResponse;
     };
     pub const ochistory = struct {
         pub const resource = planner.Resource.faction;
@@ -823,6 +841,7 @@ pub const faction = struct {
         legacy: ?[]const []const u8 = null,
         limit: ?i64 = null,
         name: ?[]const u8 = null,
+        nanostamp: ?[]const u8 = null,
         offset: ?i64 = null,
         raidWarId: ?i64 = null,
         rankedWarId: ?i64 = null,
@@ -863,6 +882,12 @@ pub const company = struct {
         pub const name = "employees";
         pub const access_level: ?shared.AccessLevel = .public;
         pub const Response = compatibility.CompanyEmployeesBundle;
+    };
+    pub const incomechart = struct {
+        pub const resource = planner.Resource.company;
+        pub const name = "incomechart";
+        pub const access_level: ?shared.AccessLevel = .limited;
+        pub const Response = current.CompanyIncomeChartResponse;
     };
     pub const lookup = struct {
         pub const resource = planner.Resource.company;
@@ -1348,6 +1373,12 @@ pub const torn = struct {
         pub const name = "itemammo";
         pub const access_level: ?shared.AccessLevel = .public;
         pub const Response = current.TornItemAmmoResponse;
+    };
+    pub const itembonuses = struct {
+        pub const resource = planner.Resource.torn;
+        pub const name = "itembonuses";
+        pub const access_level: ?shared.AccessLevel = .public;
+        pub const Response = current.TornItemBonusesResponse;
     };
     pub const itemdetails = struct {
         pub const resource = planner.Resource.torn;

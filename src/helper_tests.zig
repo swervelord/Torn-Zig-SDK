@@ -252,7 +252,7 @@ fn exercise(comptime Token: type, doc: V, raw: bool) !bool {
     try std.testing.expectEqual(@as(usize, 1), wire.count);
     return true;
 }
-test "all 217 typed helpers and 212 raw helpers execute independent routing fixtures" {
+test "all 222 typed helpers and 217 raw helpers execute independent routing fixtures" {
     @setEvalBranchQuota(10000000);
     var doc = try std.json.parseFromSlice(V, std.testing.allocator, current.source_json, .{ .parse_numbers = false });
     defer doc.deinit();
@@ -268,6 +268,6 @@ test "all 217 typed helpers and 212 raw helpers execute independent routing fixt
             if (try exercise(Token, doc.value, true)) raw_count += 1;
         }
     }
-    try std.testing.expectEqual(@as(usize, 217), typed_count);
-    try std.testing.expectEqual(@as(usize, 212), raw_count);
+    try std.testing.expectEqual(@as(usize, 222), typed_count);
+    try std.testing.expectEqual(@as(usize, 217), raw_count);
 }

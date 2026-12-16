@@ -20,9 +20,9 @@ test "generated current profile and job are direct typed fields" {
     const Job = current.UserJobResponse;
     _ = @sizeOf(Profile);
     _ = @sizeOf(Job);
-    try std.testing.expectEqual(786, current.schema_count);
+    try std.testing.expectEqual(806, current.schema_count);
     try std.testing.expectEqual(549, compatibility.schema_count);
-    try std.testing.expectEqual(250, operations.operation_count);
+    try std.testing.expectEqual(256, operations.operation_count);
 }
 
 test "every generated concrete decoder is instantiated" {

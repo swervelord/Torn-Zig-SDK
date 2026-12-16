@@ -38,6 +38,15 @@ pub const capabilities = [_]Capability{
             "id",
         } },
     }, .access_level = .public, .v2_enum = true },
+    .{ .resource = "company", .name = "incomechart", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
+        .{ .id = "getMyCompanyIncomeChart", .path = "/company/incomechart", .schema = "CompanyIncomeChartResponse", .parameters = &.{
+            "cat",
+            "comment",
+            "key",
+            "sort",
+            "timestamp",
+        }, .required = null },
+    }, .access_level = .limited, .v2_enum = true },
     .{ .resource = "company", .name = "lookup", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
         .{ .id = "getCompanyLookup", .path = "/company/lookup", .schema = "CompanyLookupResponse", .parameters = &.{
             "comment",
@@ -320,12 +329,13 @@ pub const capabilities = [_]Capability{
         } },
     }, .access_level = .public, .v2_enum = true },
     .{ .resource = "faction", .name = "news", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
-        .{ .id = "getMyFactionNews", .path = "/faction/news", .schema = "NewsResponse", .parameters = &.{
+        .{ .id = "getMyFactionNews", .path = "/faction/news", .schema = "FactionNewsResponse", .parameters = &.{
             "cat",
             "comment",
             "from",
             "key",
             "limit",
+            "nanostamp",
             "sort",
             "striptags",
             "timestamp",
@@ -1112,6 +1122,20 @@ pub const capabilities = [_]Capability{
             "timestamp",
         }, .required = null },
     }, .access_level = .public, .v2_enum = true },
+    .{ .resource = "torn", .name = "itembonuses", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
+        .{ .id = "getTornItemBonuses", .path = "/torn/itembonuses", .schema = "TornItemBonusesResponse", .parameters = &.{
+            "comment",
+            "key",
+            "timestamp",
+        }, .required = null },
+        .{ .id = "getTornItemBonusesSpecific", .path = "/torn/{ids}/itembonuses", .schema = "TornItemBonusesResponse", .parameters = &.{
+            "comment",
+            "key",
+            "timestamp",
+        }, .required = &.{
+            "ids",
+        } },
+    }, .access_level = .public, .v2_enum = true },
     .{ .resource = "torn", .name = "itemdetails", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
         .{ .id = "getTornItemDetails", .path = "/torn/{ids}/itemdetails", .schema = "TornItemDetailsResponse", .parameters = &.{
             "comment",
@@ -1275,6 +1299,7 @@ pub const capabilities = [_]Capability{
             "timestamp",
         }, .required = null },
         .{ .id = "getSpecificTornStock", .path = "/torn/{stockId}/stocks", .schema = "TornStockDetailedResponse", .parameters = &.{
+            "cat",
             "comment",
             "key",
             "timestamp",
@@ -1394,6 +1419,13 @@ pub const capabilities = [_]Capability{
             "timestamp",
         }, .required = null },
     }, .access_level = .limited, .v2_enum = true },
+    .{ .resource = "user", .name = "bloodtype", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
+        .{ .id = "getMyBloodType", .path = "/user/bloodtype", .schema = "UserBloodTypeResponse", .parameters = &.{
+            "comment",
+            "key",
+            "timestamp",
+        }, .required = null },
+    }, .access_level = .minimal, .v2_enum = true },
     .{ .resource = "user", .name = "bounties", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
         .{ .id = "getMyBounties", .path = "/user/bounties", .schema = "UserBountiesResponse", .parameters = &.{
             "comment",
@@ -1866,6 +1898,18 @@ pub const capabilities = [_]Capability{
             "id",
         } },
     }, .access_level = .public, .v2_enum = true },
+    .{ .resource = "user", .name = "playerlists", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
+        .{ .id = "getMyPlayerLists", .path = "/user/playerlists", .schema = "UserPlayerListsResponse", .parameters = &.{
+            "cat",
+            "comment",
+            "key",
+            "limit",
+            "offset",
+            "sort",
+            "striptags",
+            "timestamp",
+        }, .required = null },
+    }, .access_level = .limited, .v2_enum = true },
     .{ .resource = "user", .name = "profile", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
         .{ .id = "getMyProfile", .path = "/user/profile", .schema = "UserProfileResponse", .parameters = &.{
             "comment",
@@ -1932,6 +1976,16 @@ pub const capabilities = [_]Capability{
         .{ .id = "getMyRacingRecords", .path = "/user/racingrecords", .schema = "UserRacingRecordsResponse", .parameters = &.{
             "comment",
             "key",
+            "timestamp",
+        }, .required = null },
+    }, .access_level = .minimal, .v2_enum = true },
+    .{ .resource = "user", .name = "referrals", .generic = true, .standalone = false, .legacy = false, .csv = false, .endpoints = &.{
+        .{ .id = "getMyReferrals", .path = "/user/referrals", .schema = "UserReferralsResponse", .parameters = &.{
+            "comment",
+            "key",
+            "limit",
+            "offset",
+            "striptags",
             "timestamp",
         }, .required = null },
     }, .access_level = .minimal, .v2_enum = true },
@@ -2285,6 +2339,7 @@ pub const id_domains = [_]IdDomain{
     .{ .resource = "torn", .selection = "itemstats", .name = "itemIds", .parameter = "ids", .query = false },
     .{ .resource = "torn", .selection = "honors", .name = "honorIds", .parameter = "ids", .query = false },
     .{ .resource = "torn", .selection = "medals", .name = "medalIds", .parameter = "ids", .query = false },
+    .{ .resource = "torn", .selection = "itembonuses", .name = "itemBonusIds", .parameter = "ids", .query = false },
     .{ .resource = "torn", .selection = "territory", .name = "territoryIds", .parameter = "ids", .query = true },
     .{ .resource = "market", .selection = "auctionhouselisting", .name = "auctionListingId", .parameter = "id", .query = false },
     .{ .resource = "market", .selection = "auctionhouse", .name = "itemId", .parameter = "id", .query = false },
@@ -2584,6 +2639,21 @@ pub const required_queries = [_]RequiredQuery{
         "itemmarketrevenue",
         "itemmarketfees",
     } },
+    .{ .resource = "user", .selection = "playerlists", .parameter = "cat", .required = true, .choices = &.{
+        "friends",
+        "enemies",
+        "targets",
+        "ignored",
+        "ignoredby",
+    } },
+    .{ .resource = "user", .selection = "playerlists", .parameter = "striptags", .required = false, .choices = &.{
+        "true",
+        "false",
+    } },
+    .{ .resource = "user", .selection = "playerlists", .parameter = "sort", .required = false, .choices = &.{
+        "DESC",
+        "ASC",
+    } },
     .{ .resource = "user", .selection = "profile", .parameter = "striptags", .required = false, .choices = &.{
         "true",
         "false",
@@ -2607,6 +2677,10 @@ pub const required_queries = [_]RequiredQuery{
     .{ .resource = "user", .selection = "races", .parameter = "cat", .required = false, .choices = &.{
         "official",
         "custom",
+    } },
+    .{ .resource = "user", .selection = "referrals", .parameter = "striptags", .required = false, .choices = &.{
+        "true",
+        "false",
     } },
     .{ .resource = "user", .selection = "reports", .parameter = "cat", .required = false, .choices = &.{
         "mostwanted",
@@ -2913,6 +2987,14 @@ pub const required_queries = [_]RequiredQuery{
         "true",
         "false",
     } },
+    .{ .resource = "company", .selection = "incomechart", .parameter = "cat", .required = false, .choices = &.{
+        "month",
+        "full",
+    } },
+    .{ .resource = "company", .selection = "incomechart", .parameter = "sort", .required = false, .choices = &.{
+        "DESC",
+        "ASC",
+    } },
     .{ .resource = "company", .selection = "news", .parameter = "striptags", .required = false, .choices = &.{
         "true",
         "false",
@@ -3190,5 +3272,13 @@ pub const required_queries = [_]RequiredQuery{
     .{ .resource = "torn", .selection = "items", .parameter = "sort", .required = false, .choices = &.{
         "DESC",
         "ASC",
+    } },
+    .{ .resource = "torn", .selection = "stocks", .parameter = "cat", .required = false, .choices = &.{
+        "hour",
+        "day",
+        "week",
+        "month",
+        "year",
+        "full",
     } },
 };

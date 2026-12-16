@@ -29,7 +29,7 @@ const Wire = struct {
     }
 };
 
-test "3536 independently specified compatible pairs each cause exactly one actual send" {
+test "3713 independently specified compatible pairs each cause exactly one actual send" {
     var total: usize = 0;
     for (cases.all_groups) |group| {
         for (group.selections, 0..) |left, i| {
@@ -53,7 +53,7 @@ test "3536 independently specified compatible pairs each cause exactly one actua
             }
         }
     }
-    try std.testing.expectEqual(@as(usize, 3536), total);
+    try std.testing.expectEqual(@as(usize, 3713), total);
 }
 
 test "full resource and semantic domain groups each execute one contributing call" {

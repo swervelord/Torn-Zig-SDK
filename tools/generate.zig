@@ -50,6 +50,13 @@ const Gen = struct {
             const object = &copy.?;
             if (std.mem.eql(u8, change, "wire_name") or std.mem.eql(u8, change, "type")) {
                 if (strict == null) strict = try v.object.clone(g.a);
+                // A `within` type correction replaces the inline property's schema in both modes.
+                if (get(entry, "within")) |within| {
+                    const replacement = get(entry, "schema_override") orelse return error.InvalidSpecOverride;
+                    for ([_]*std.json.ObjectMap{ object, &strict.? }) |target| try g.relaxWithin(target, within.string, property, change, replacement);
+                    try g.applied_overrides.append(g.a, try g.overrideKey(entry));
+                    continue;
+                }
                 try g.correctObject(object, &strict.?, entry, property, change);
                 // Corrections, not relaxations: they never appear in relaxed_fields.
                 if (std.mem.eql(u8, change, "wire_name")) try wire.append(g.a, .{ property, get(entry, "wire_name").?.string });
@@ -59,7 +66,7 @@ const Gen = struct {
             // `within`: the property lives on an inline object at a dot-separated property
             // path (arrays descend into their items). Strict metadata keeps the official schema.
             if (get(entry, "within")) |within| {
-                try g.relaxWithin(object, within.string, property, change);
+                try g.relaxWithin(object, within.string, property, change, null);
                 try g.applied_overrides.append(g.a, try g.overrideKey(entry));
                 continue;
             }
@@ -133,7 +140,7 @@ const Gen = struct {
         }
     }
     /// Applies a relaxation to the inline object at `path` (dot-separated properties).
-    fn relaxWithin(g: *Gen, object: *std.json.ObjectMap, path: []const u8, property: []const u8, change: []const u8) !void {
+    fn relaxWithin(g: *Gen, object: *std.json.ObjectMap, path: []const u8, property: []const u8, change: []const u8, replacement: ?V) !void {
         const dot = std.mem.indexOfScalar(u8, path, '.');
         const step = if (dot) |i| path[0..i] else path;
         var props = try (object.get("properties") orelse return error.InvalidSpecOverride).object.clone(g.a);
@@ -145,7 +152,12 @@ const Gen = struct {
         if (inner != .object or inner.object.get("$ref") != null) return error.InvalidSpecOverride;
         var target = try inner.object.clone(g.a);
         if (dot) |i| {
-            try g.relaxWithin(&target, path[i + 1 ..], property, change);
+            try g.relaxWithin(&target, path[i + 1 ..], property, change, replacement);
+        } else if (replacement) |corrected| {
+            var fields = try (target.get("properties") orelse return error.InvalidSpecOverride).object.clone(g.a);
+            if (!fields.contains(property)) return error.InvalidSpecOverride;
+            try fields.put(g.a, property, corrected);
+            try target.put(g.a, "properties", .{ .object = fields });
         } else if (!try g.relaxObject(&target, property, change)) return error.InvalidSpecOverride;
         if (is_array) {
             try child_object.put(g.a, "items", .{ .object = target });
@@ -979,7 +991,7 @@ pub fn main(init: std.process.Init) !void {
     const cwd = std.Io.Dir.cwd();
     const args = try init.minimal.args.toSlice(a);
     const check = args.len > 1 and std.mem.eql(u8, args[1], "--check");
-    const inputs = .{ "spec/openapi-6.24.1.json", "spec/compatibility-models.json", "spec/openapi-6.24.1.json" };
+    const inputs = .{ "spec/openapi-6.28.0.json", "spec/compatibility-models.json", "spec/openapi-6.28.0.json" };
     const outputs = .{ "src/generated/current.zig", "src/generated/compatibility.zig", "src/generated/operations.zig" };
     // Error codes, access levels and live-verified spec corrections (spec/shared).
     const shared_overrides = try std.json.parseFromSlice(V, a, try cwd.readFileAlloc(io, "spec/shared/spec-overrides.json", a, .limited(1024 * 1024)), .{});

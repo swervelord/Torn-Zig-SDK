@@ -154,7 +154,7 @@ fn exercise(comptime T: type, doc: V, name: []const u8) !usize {
     }
     return count;
 }
-test "2358 current component acceptance samples and typed roundtrips" {
+test "2418 current component acceptance samples and typed roundtrips" {
     @setEvalBranchQuota(10000000);
     var doc = try std.json.parseFromSlice(V, std.testing.allocator, current.source_json, .{ .parse_numbers = false });
     defer doc.deinit();
@@ -168,6 +168,6 @@ test "2358 current component acceptance samples and typed roundtrips" {
         };
     }
     try std.testing.expectEqual(0, failures);
-    try std.testing.expectEqual(2358, current.schema_count * 3);
-    try std.testing.expectEqual(7784, accepted);
+    try std.testing.expectEqual(2418, current.schema_count * 3);
+    try std.testing.expectEqual(7860, accepted);
 }

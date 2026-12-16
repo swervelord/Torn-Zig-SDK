@@ -4,13 +4,13 @@ A typed Zig client for the [Torn API](https://www.torn.com/swagger/index.html), 
 bots, services and scripts. It handles keys, rate limits, retries, batching and
 pagination, and returns typed results that you free with one `deinit`.
 
-- Supports Torn API v2 6.24.1 (all 250 operations), with v1 fallbacks.
+- Supports Torn API v2 6.28.0 (all 256 operations), with v1 fallbacks.
 - Requires Zig 0.17.0. No dependencies beyond the Zig standard library.
 
 ## Install
 
 ```sh
-zig fetch --save git+https://github.com/swervelord/Torn-Zig-SDK#v1.1.0
+zig fetch --save git+https://github.com/swervelord/Torn-Zig-SDK#v1.2.0
 ```
 
 This adds a `torn_zig_sdk` dependency to your `build.zig.zon`. Then import the
@@ -175,7 +175,7 @@ Attacks and revives can page by ID with `.sortby = .{ .value = .of(.id) }` (then
 are IDs), and `getMyFactionOrganizedCrimes` takes `.sortby` with `created_at`,
 `executed_at`, `ready_at` or `expired_at`. The older crime `filters` values and
 `filters=idFilter` still work but are deprecated; the current spec removes them on
-July 1, 2027. `searchForumPosts` (Public key, standalone) pages through Torn's
+June 1, 2027. `searchForumPosts` (Public key, standalone) pages through Torn's
 cursor links, 20 posts per page and at most 20 searches per player per minute.
 
 The same works for logs (`getMyLogs`), faction news (`getMyFactionNews` with
@@ -258,7 +258,7 @@ Torn adds enum values and fields over time. Enums decode unknown values as
 `.unknown` with the raw text (compare with `value.eql(.Online)`, print with
 `value.text()`), unions keep unknown shapes as `unknown_variant`, and unknown fields
 stay in the raw JSON (`result.execution.raw`). Pass `.mode = .strict` in the call
-options (or set `TORN_VALIDATION=strict`) to reject anything outside the 6.24.1 spec.
+options (or set `TORN_VALIDATION=strict`) to reject anything outside the 6.28.0 spec.
 
 ## Caching
 
@@ -320,20 +320,20 @@ City Time (UTC): `tctNow`, `formatTct`, `nextTctMidnight`, `msUntilTctMidnight`.
 
 ## Versioning
 
-Semantic versioning. `torn.SDK_VERSION` is `1.1.0`, `torn.SPEC_VERSION` is the Torn
+Semantic versioning. `torn.SDK_VERSION` is `1.2.0`, `torn.SPEC_VERSION` is the Torn
 API version the SDK was generated from, and the default user agent is
 `Torn-Zig-SDK/1.0.0`. See the [CHANGELOG](CHANGELOG.md).
 
 ## Contracts and generation
 
 Types and operations are generated from Torn's OpenAPI spec, pinned in
-`spec/openapi-6.24.1.json`, and embedded in the package, so nothing is read from
+`spec/openapi-6.28.0.json`, and embedded in the package, so nothing is read from
 disk at run time.
 
 `torn.operations` holds every endpoint and `torn.selections` the batching tokens
 (`selections.user.itemmod` and `selections.faction.dirtbombs` are the old names of
 `itemmods` and `dirtybombs`, which Torn renamed in 6.21.0, and send the new names).
-`torn.current` has the 6.24.1 schemas and `torn.compatibility` hand-maintained
+`torn.current` has the 6.28.0 schemas and `torn.compatibility` hand-maintained
 models for combined and v1 responses. More in [docs/models.md](docs/models.md) and
 [docs/runtime.md](docs/runtime.md).
 
@@ -344,7 +344,7 @@ zig build refresh-spec              # download, diff against the pinned spec -> 
 zig build refresh-spec -- --write   # pin spec/openapi-<version>.json and record it in spec/provenance.json
 ```
 
-Then point the `spec/openapi-6.24.1.json` paths in `tools/generate.zig` and
+Then point the `spec/openapi-6.28.0.json` paths in `tools/generate.zig` and
 `tools/generate_routing.zig` at the new file, add new selections to
 `spec/routing-manifest.json` and their levels to `spec/shared/access-levels.json`,
 run `zig build generate`, update the pinned counts in `tools/audit.zig` and

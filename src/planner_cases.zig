@@ -9,7 +9,7 @@ const planner = @import("planner.zig");
 // Evidence: official 6.21.0 /user and /faction contracts, and
 // https://github.com/swervelord/Torn-API/blob/main/Torn%20API/01%20Combining%20Selections.md
 pub const user = [_][]const u8{
-    "ammo", "attacks", "attacksfull", "auctionhouse", "bars", "basic", "battlestats", "bazaar", "bounties", "calendar", "casino", "competition", "cooldowns", "criminalrecord", "discord", "display", "enlistedcars", "equipment", "events", "faction", "forumfeed", "forumfriends", "forumposts", "forumsubscribedthreads", "forumthreads", "gym", "halloween", "hof", "honors", "icons", "itemmarket", "itemmods", "job", "jobpoints", "jobranks", "lookup", "medals", "merits", "messages", "missions", "money", "networth", "newevents", "newmessages", "notifications", "organizedcrime", "personalstats", "profile", "properties", "property", "races", "racingrecords", "refills", "reports", "revives", "revivesfull", "skills", "stocks", "trades", "travel", "travelinventory", "timestamp", "virus", "weaponexp", "workstats", "education", "perks",
+    "ammo", "attacks", "attacksfull", "auctionhouse", "bars", "basic", "battlestats", "bazaar", "bloodtype", "bounties", "calendar", "casino", "competition", "cooldowns", "criminalrecord", "discord", "display", "enlistedcars", "equipment", "events", "faction", "forumfeed", "forumfriends", "forumposts", "forumsubscribedthreads", "forumthreads", "gym", "halloween", "hof", "honors", "icons", "itemmarket", "itemmods", "job", "jobpoints", "jobranks", "lookup", "medals", "merits", "messages", "missions", "money", "networth", "newevents", "newmessages", "notifications", "organizedcrime", "personalstats", "profile", "properties", "property", "races", "racingrecords", "referrals", "refills", "reports", "revives", "revivesfull", "skills", "stocks", "trades", "travel", "travelinventory", "timestamp", "virus", "weaponexp", "workstats", "education", "perks",
 };
 pub const faction = [_][]const u8{
     "applications", "attacks", "attacksfull", "balance", "basic", "chain", "chainreport", "chains", "crimes", "crimeexp", "dirtybombs", "headlines", "hof", "lookup", "members", "positions", "rackets", "raids", "rankedwars", "revives", "revivesfull", "stats", "territory", "territoryownership", "territorywars", "timestamp", "upgrades", "warfareraids", "warfareranked", "warfareterritory", "wars",
@@ -32,6 +32,7 @@ pub const domain_groups = [_]Groups{
     .{ .resource = .user, .selections = &.{ "crimes", "lookup", "timestamp" }, .path = "/user", .target = &.{.{ .name = "crimeId", .value = "1" }}, .query_suffix = "&id=1" },
     .{ .resource = .user, .selections = &.{ "trade", "lookup", "timestamp" }, .path = "/user", .target = &.{.{ .name = "tradeId", .value = "1" }}, .query_suffix = "&id=1" },
     .{ .resource = .user, .selections = &.{ "list", "lookup", "timestamp" }, .path = "/user", .filters = &.{.{ .name = "cat", .value = "Friends" }}, .query_suffix = "&cat=Friends" },
+    .{ .resource = .user, .selections = &.{ "playerlists", "lookup", "timestamp" }, .path = "/user", .filters = &.{.{ .name = "cat", .value = "friends" }}, .query_suffix = "&cat=friends" },
     // 6.22.0: inventory requires `cat`.
     .{ .resource = .user, .selections = &.{ "inventory", "lookup", "timestamp" }, .path = "/user", .filters = &.{.{ .name = "cat", .value = "Melee" }}, .query_suffix = "&cat=Melee" },
     .{ .resource = .faction, .selections = &.{ "crime", "ochistory", "lookup", "timestamp" }, .path = "/faction", .target = &.{.{ .name = "crimeId", .value = "1" }}, .query_suffix = "&id=1" },
@@ -54,6 +55,7 @@ pub const domain_groups = [_]Groups{
     .{ .resource = .torn, .selections = &.{ "items", "itemdetails", "itemstats", "lookup", "timestamp" }, .path = "/torn", .target = &.{.{ .name = "itemIds", .value = "1,2" }}, .query_suffix = "&id=1%2C2" },
     .{ .resource = .torn, .selections = &.{ "honors", "lookup", "timestamp" }, .path = "/torn", .target = &.{.{ .name = "honorIds", .value = "1,2" }}, .query_suffix = "&id=1%2C2" },
     .{ .resource = .torn, .selections = &.{ "medals", "lookup", "timestamp" }, .path = "/torn", .target = &.{.{ .name = "medalIds", .value = "1,2" }}, .query_suffix = "&id=1%2C2" },
+    .{ .resource = .torn, .selections = &.{ "itembonuses", "lookup", "timestamp" }, .path = "/torn", .target = &.{.{ .name = "itemBonusIds", .value = "1,2" }}, .query_suffix = "&id=1%2C2" },
     .{ .resource = .torn, .selections = &.{ "cityshops", "lookup", "timestamp" }, .path = "/torn", .target = &.{.{ .name = "shopId", .value = "1" }}, .query_suffix = "&id=1" },
     .{ .resource = .torn, .selections = &.{ "logtypes", "lookup", "timestamp" }, .path = "/torn", .target = &.{.{ .name = "logCategoryId", .value = "1" }}, .query_suffix = "&id=1" },
     .{ .resource = .torn, .selections = &.{ "stocks", "lookup", "timestamp" }, .path = "/torn", .target = &.{.{ .name = "stockId", .value = "1" }}, .query_suffix = "&id=1" },
@@ -85,13 +87,13 @@ pub fn shouldTestPair(group: Groups, left: []const u8, right: []const u8) bool {
 pub const groups = [_]Groups{
     .{ .resource = .user, .selections = &user, .path = "/user" },
     .{ .resource = .faction, .selections = &faction, .path = "/faction" },
-    .{ .resource = .company, .selections = &.{ "applications", "employees", "lookup", "profile", "stock", "timestamp" }, .path = "/company" },
+    .{ .resource = .company, .selections = &.{ "applications", "employees", "incomechart", "lookup", "profile", "stock", "timestamp" }, .path = "/company" },
     .{ .resource = .forum, .selections = &.{ "categories", "lookup", "threads", "timestamp" }, .path = "/forum" },
     .{ .resource = .key, .selections = &.{ "info", "log" }, .path = "/key" },
     .{ .resource = .market, .selections = &.{ "auctionhouse", "bazaar", "pointshistory", "pointsmarket", "lookup", "timestamp" }, .path = "/market" },
     .{ .resource = .property, .selections = &.{ "lookup", "timestamp" }, .path = "/property" },
     .{ .resource = .racing, .selections = &.{ "cars", "carupgrades", "lookup", "races", "timestamp", "tracks" }, .path = "/racing" },
-    .{ .resource = .torn, .selections = &.{ "bank", "bounties", "calendar", "cards", "cityshops", "crimes", "education", "elimination", "factiontree", "gyms", "halloween", "headlines", "honors", "itemammo", "itemmods", "items", "logcategories", "logtypes", "lookup", "medals", "merits", "museum", "organizedcrimes", "pokertables", "properties", "rankedwartemplates", "rockpaperscissors", "stats", "stocks", "territory", "timestamp" }, .path = "/torn" },
+    .{ .resource = .torn, .selections = &.{ "bank", "bounties", "calendar", "cards", "cityshops", "crimes", "education", "elimination", "factiontree", "gyms", "halloween", "headlines", "honors", "itembonuses", "itemammo", "itemmods", "items", "logcategories", "logtypes", "lookup", "medals", "merits", "museum", "organizedcrimes", "pokertables", "properties", "rankedwartemplates", "rockpaperscissors", "stats", "stocks", "territory", "timestamp" }, .path = "/torn" },
 };
 
 /// Expected query for the input `{ right, left, right }`: caller order, duplicates dropped.
@@ -121,7 +123,7 @@ test "independent complete compatible pair groups keep caller order and drop dup
         }
     }
     try std.testing.expectEqual(compatible_pair_count, count);
-    try std.testing.expectEqual(@as(usize, 3536), count);
+    try std.testing.expectEqual(@as(usize, 3713), count);
 }
 
 test "complete independently specified generic groups have minimum one call" {

@@ -2,9 +2,9 @@
 const model = @import("../model.zig");
 pub const source_json = @embedFile("current-contract.json");
 /// OpenAPI `info.version` of the embedded contract.
-pub const spec_version = "6.24.1";
+pub const spec_version = "6.28.0";
 /// SHA-256 of the embedded contract bytes.
-pub const spec_sha256 = "52bf2ba3d46a1dc569e2f5779fc31f1b719cd5d88f1ef980476eff79606623f8";
+pub const spec_sha256 = "10e10a56753a0ebc6472d6c145be1dca5b419100f28ab125b26bf851a13827a3";
 pub const RaceClassEnum = model.Open(enum {
     A,
     B,
@@ -4514,6 +4514,10 @@ pub const CompanyNewsCategory = model.Open(enum {
     employees,
     all,
 });
+pub const CompanyIncomeChartCategoryEnum = model.Open(enum {
+    month,
+    full,
+});
 pub const FactionRankEnum = model.Open(enum {
     Unranked,
     Bronze,
@@ -4702,6 +4706,13 @@ pub const UserListEnum = model.Open(enum {
     Enemies,
     Targets,
 });
+pub const UserPlayerListsCategoryEnum = model.Open(enum {
+    friends,
+    enemies,
+    targets,
+    ignored,
+    ignoredby,
+});
 pub const JobPositionCasinoEnum = model.Open(enum {
     @"Gaming Consultant",
     @"Marketing Manager",
@@ -4855,6 +4866,7 @@ pub const AuctionListingId = i64;
 pub const ItemModId = i64;
 pub const CityShopId = i64;
 pub const AmmoId = i64;
+pub const ItemBonusId = i64;
 pub const RankedWarId = i64;
 pub const TerritoryWarId = i64;
 pub const RaidWarId = i64;
@@ -4917,7 +4929,7 @@ pub const RequestMetadataWithLinksAndTotal = struct {
 pub const RequestMetadataWithLinksAndNanostamp = struct {
     links: RequestLinks,
     nanostamp: model.Presence([]const u8) = .absent,
-    pub const json_schema = "{\"required\":[\"links\"],\"properties\":{\"links\":{\"$ref\":\"#/components/schemas/RequestLinks\"},\"nanostamp\":{\"description\":\"Nanosecond paging cursor. Send it back (without `to`) as the next request's `nanostamp` to continue from the exact position; also bypasses the limitation when 100 or more logs share the same second.\",\"type\":\"string\"}},\"type\":\"object\"}";
+    pub const json_schema = "{\"required\":[\"links\"],\"properties\":{\"links\":{\"$ref\":\"#/components/schemas/RequestLinks\"},\"nanostamp\":{\"description\":\"Nanosecond paging cursor. Send it back (without `to`) as the next request's `nanostamp` to continue from the exact position; also bypasses the limitation when 100 or more entries share the same second.\",\"type\":\"string\"}},\"type\":\"object\"}";
 };
 pub const ForumFeedTypeEnum = model.Open(enum {
     @"1",
@@ -5535,6 +5547,7 @@ pub const ReportsResponse = struct {
 pub const SelectionCategoryEnum = union(enum) {
     report_type: ReportTypeEnum,
     user_list: UserListEnum,
+    user_player_lists_category: UserPlayerListsCategoryEnum,
     personal_stats_category: PersonalStatsCategoryEnum,
     racing_race_type: RacingRaceTypeEnum,
     unknown_variant: model.Raw,
@@ -6038,6 +6051,20 @@ pub const UserTravelInventoryResponse = struct {
     travelinventory: UserTravelInventory,
     pub const json_schema = "{\"required\":[\"travelinventory\"],\"properties\":{\"travelinventory\":{\"$ref\":\"#/components/schemas/UserTravelInventory\"}},\"type\":\"object\"}";
 };
+pub const UserReferral = struct {
+    id: UserId,
+    name: []const u8,
+    level: i64,
+    status: UserStatus,
+    signed_up: i64,
+    last_action: UserLastAction,
+    pub const json_schema = "{\"required\":[\"id\",\"name\",\"level\",\"status\",\"signed_up\",\"last_action\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/UserId\"},\"name\":{\"type\":\"string\"},\"level\":{\"type\":\"integer\",\"format\":\"int32\"},\"status\":{\"$ref\":\"#/components/schemas/UserStatus\"},\"signed_up\":{\"type\":\"integer\",\"format\":\"int32\"},\"last_action\":{\"$ref\":\"#/components/schemas/UserLastAction\"}},\"type\":\"object\"}";
+};
+pub const UserReferralsResponse = struct {
+    referrals: []const UserReferral,
+    _metadata: RequestMetadataWithLinksAndTotal,
+    pub const json_schema = "{\"required\":[\"referrals\",\"_metadata\"],\"properties\":{\"referrals\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/UserReferral\"}},\"_metadata\":{\"$ref\":\"#/components/schemas/RequestMetadataWithLinksAndTotal\"}},\"type\":\"object\"}";
+};
 pub const UserTradeResponse = struct {
     trade: UserTradeDetailed,
     pub const json_schema = "{\"required\":[\"trade\"],\"properties\":{\"trade\":{\"$ref\":\"#/components/schemas/UserTradeDetailed\"}},\"type\":\"object\"}";
@@ -6376,6 +6403,30 @@ pub const UserBars = struct {
 pub const UserBarsResponse = struct {
     bars: UserBars,
     pub const json_schema = "{\"required\":[\"bars\"],\"properties\":{\"bars\":{\"$ref\":\"#/components/schemas/UserBars\"}},\"type\":\"object\"}";
+};
+pub const UserBloodTypeBag = struct {
+    id: ItemId,
+    name: []const u8,
+    pub const json_schema = "{\"required\":[\"id\",\"name\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ItemId\"},\"name\":{\"type\":\"string\"}},\"type\":\"object\"}";
+};
+pub const UserBloodType = struct {
+    type: model.Open(enum {
+        @"A+",
+        @"A-",
+        @"B+",
+        @"B-",
+        @"AB+",
+        @"AB-",
+        @"O+",
+        @"O-",
+    }),
+    bag: UserBloodTypeBag,
+    compatible_bags: []const UserBloodTypeBag,
+    pub const json_schema = "{\"required\":[\"type\",\"bag\",\"compatible_bags\"],\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"A+\",\"A-\",\"B+\",\"B-\",\"AB+\",\"AB-\",\"O+\",\"O-\"]},\"bag\":{\"$ref\":\"#/components/schemas/UserBloodTypeBag\"},\"compatible_bags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/UserBloodTypeBag\"}}},\"type\":\"object\"}";
+};
+pub const UserBloodTypeResponse = struct {
+    bloodtype: ?UserBloodType,
+    pub const json_schema = "{\"required\":[\"bloodtype\"],\"properties\":{\"bloodtype\":{\"description\":\"Null if the user has not withdrawn blood yet.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/UserBloodType\"},{\"type\":\"null\"}]}},\"type\":\"object\"}";
 };
 pub const UserNewEventsResponse = struct {
     events: []const UserEvent,
@@ -7286,6 +7337,21 @@ pub const UserOrganizedCrimeResponse = struct {
     },
     pub const json_schema = "{\"required\":[\"organizedCrime\"],\"properties\":{\"organizedCrime\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/FactionCrime\"},{\"$ref\":\"#/components/schemas/UserOrganizedCrimeError\"},{\"type\":\"null\"}]}},\"type\":\"object\"}";
 };
+pub const UserPlayerList = struct {
+    id: UserId,
+    description: ?[]const u8,
+    name: []const u8,
+    level: i64,
+    faction_id: ?FactionId,
+    last_action: UserLastAction,
+    status: UserStatus,
+    pub const json_schema = "{\"required\":[\"id\",\"name\",\"level\",\"faction_id\",\"description\",\"last_action\",\"status\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/UserId\"},\"description\":{\"description\":\"Null if the user is added without a description, if the key is not a full access key or a custom key with sensitive data enabled, or if the category is 'ignored' or 'ignoredby'.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"name\":{\"type\":\"string\"},\"level\":{\"type\":\"integer\",\"format\":\"int32\"},\"faction_id\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/FactionId\"},{\"type\":\"null\"}]},\"last_action\":{\"$ref\":\"#/components/schemas/UserLastAction\"},\"status\":{\"$ref\":\"#/components/schemas/UserStatus\"}},\"type\":\"object\"}";
+};
+pub const UserPlayerListsResponse = struct {
+    playerlists: []const UserPlayerList,
+    _metadata: RequestMetadataWithLinks,
+    pub const json_schema = "{\"required\":[\"playerlists\",\"_metadata\"],\"properties\":{\"playerlists\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/UserPlayerList\"}},\"_metadata\":{\"$ref\":\"#/components/schemas/RequestMetadataWithLinks\"}},\"type\":\"object\"}";
+};
 pub const UserList = struct {
     id: UserId,
     name: []const u8,
@@ -7310,6 +7376,7 @@ pub const UserSelectionName = union(enum) {
         basic,
         battlestats,
         bazaar,
+        bloodtype,
         bounties,
         calendar,
         casino,
@@ -7355,11 +7422,13 @@ pub const UserSelectionName = union(enum) {
         organizedcrimes,
         perks,
         personalstats,
+        playerlists,
         profile,
         properties,
         property,
         races,
         racingrecords,
+        referrals,
         refills,
         reports,
         revives,
@@ -9869,6 +9938,11 @@ pub const NewsResponse = struct {
     _metadata: RequestMetadataWithLinks,
     pub const json_schema = "{\"required\":[\"news\",\"_metadata\"],\"properties\":{\"news\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/News\"}},\"_metadata\":{\"$ref\":\"#/components/schemas/RequestMetadataWithLinks\"}},\"type\":\"object\"}";
 };
+pub const FactionNewsResponse = struct {
+    news: []const News,
+    _metadata: RequestMetadataWithLinksAndNanostamp,
+    pub const json_schema = "{\"required\":[\"news\",\"_metadata\"],\"properties\":{\"news\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/News\"}},\"_metadata\":{\"$ref\":\"#/components/schemas/RequestMetadataWithLinksAndNanostamp\"}},\"type\":\"object\"}";
+};
 pub const FactionRaidsResponse = struct {
     raids: []const FactionRaidWarfare,
     _metadata: RequestMetadataWithLinks,
@@ -10025,12 +10099,16 @@ pub const FactionCrimeUserItemOutcome = struct {
 };
 pub const FactionCrimeUser = struct {
     id: UserId,
+    name: model.Presence([]const u8) = .absent,
     outcome: ?FactionCrimeUserOutcome,
     outcome_duration: model.Presence(?i64) = .absent,
     item_outcome: ?FactionCrimeUserItemOutcome,
     joined_at: i64,
     progress: f64,
-    pub const json_schema = "{\"required\":[\"id\",\"outcome\",\"joined_at\",\"progress\",\"item_outcome\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/UserId\"},\"outcome\":{\"description\":\"This field will be null for old crimes.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FactionCrimeUserOutcome\"},{\"type\":\"null\"}]},\"outcome_duration\":{\"description\":\"This field is only populated for crimes completed after 25/07/2025 and only if the outcome is 'Jailed' or 'Hospitalized'.\",\"oneOf\":[{\"type\":\"integer\",\"format\":\"int32\"},{\"type\":\"null\"}]},\"item_outcome\":{\"description\":\"This field is only populated for crimes completed after 25/07/2025 and only if the item was used or lost.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FactionCrimeUserItemOutcome\"},{\"type\":\"null\"}]},\"joined_at\":{\"description\":\"The timestamp at which the user joined the slot.\",\"type\":\"integer\",\"format\":\"int32\"},\"progress\":{\"description\":\"Current planning progress on the slot.\",\"type\":\"number\",\"format\":\"float\"}},\"type\":\"object\"}";
+    pub const json_schema = "{\"required\":[\"id\",\"name\",\"outcome\",\"joined_at\",\"progress\",\"item_outcome\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/UserId\"},\"name\":{\"type\":\"string\"},\"outcome\":{\"description\":\"This field will be null for old crimes.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FactionCrimeUserOutcome\"},{\"type\":\"null\"}]},\"outcome_duration\":{\"description\":\"This field is only populated for crimes completed after 25/07/2025 and only if the outcome is 'Jailed' or 'Hospitalized'.\",\"oneOf\":[{\"type\":\"integer\",\"format\":\"int32\"},{\"type\":\"null\"}]},\"item_outcome\":{\"description\":\"This field is only populated for crimes completed after 25/07/2025 and only if the item was used or lost.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FactionCrimeUserItemOutcome\"},{\"type\":\"null\"}]},\"joined_at\":{\"description\":\"The timestamp at which the user joined the slot.\",\"type\":\"integer\",\"format\":\"int32\"},\"progress\":{\"description\":\"Current planning progress on the slot.\",\"type\":\"number\",\"format\":\"float\"}},\"type\":\"object\"}";
+    pub const relaxed_fields = .{
+        "name",
+    };
 };
 pub const FactionCrimeRewardItem = struct {
     id: ItemId,
@@ -10044,9 +10122,13 @@ pub const FactionCrimeRewardItem = struct {
 pub const FactionCrimeRewardPayout = struct {
     type: FactionOrganizedCrimePayoutType,
     percentage: f64,
+    amount: model.Presence(?i64) = .absent,
     paid_by: UserId,
     paid_at: i64,
-    pub const json_schema = "{\"required\":[\"type\",\"percentage\",\"paid_by\",\"paid_at\"],\"properties\":{\"type\":{\"$ref\":\"#/components/schemas/FactionOrganizedCrimePayoutType\"},\"percentage\":{\"description\":\"Total percentage split between all participants.\",\"type\":\"number\",\"format\":\"float\"},\"paid_by\":{\"$ref\":\"#/components/schemas/UserId\"},\"paid_at\":{\"type\":\"integer\",\"format\":\"int32\"}},\"type\":\"object\"}";
+    pub const json_schema = "{\"required\":[\"type\",\"percentage\",\"amount\",\"paid_by\",\"paid_at\"],\"properties\":{\"type\":{\"$ref\":\"#/components/schemas/FactionOrganizedCrimePayoutType\"},\"percentage\":{\"description\":\"Total percentage split between all participants.\",\"type\":\"number\",\"format\":\"float\"},\"amount\":{\"description\":\"Total money split between all participants. Null if the rewards included items.\",\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"null\"}]},\"paid_by\":{\"$ref\":\"#/components/schemas/UserId\"},\"paid_at\":{\"type\":\"integer\",\"format\":\"int32\"}},\"type\":\"object\"}";
+    pub const relaxed_fields = .{
+        "amount",
+    };
 };
 pub const FactionCrimeReward = struct {
     money: i64,
@@ -10381,6 +10463,7 @@ pub const CompanySelectionName = union(enum) {
         applications,
         companies,
         employees,
+        incomechart,
         news,
         profile,
         stock,
@@ -10577,6 +10660,33 @@ pub const CompanyEmployeePosition = struct {
     id: CompanyPositionId,
     name: []const u8,
     pub const json_schema = "{\"required\":[\"id\",\"name\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/CompanyPositionId\"},\"name\":{\"type\":\"string\"}},\"type\":\"object\"}";
+};
+pub const CompanyIncomeChartStock = struct {
+    id: CompanyStockId,
+    income: i64,
+    amount: i64,
+    pub const json_schema = "{\"required\":[\"id\",\"income\",\"amount\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/CompanyStockId\"},\"income\":{\"type\":\"integer\",\"format\":\"int64\"},\"amount\":{\"type\":\"integer\",\"format\":\"int64\"}},\"type\":\"object\"}";
+};
+pub const CompanyIncomeChartDay = struct {
+    timestamp: i64,
+    income: i64,
+    stock: []const CompanyIncomeChartStock,
+    pub const json_schema = "{\"required\":[\"timestamp\",\"income\",\"stock\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"income\":{\"type\":\"integer\",\"format\":\"int64\"},\"stock\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/CompanyIncomeChartStock\"}}},\"type\":\"object\"}";
+};
+pub const CompanyIncomeChartTotals = struct {
+    income: i64,
+    amount: i64,
+    stock: []const CompanyIncomeChartStock,
+    pub const json_schema = "{\"required\":[\"income\",\"amount\",\"stock\"],\"properties\":{\"income\":{\"type\":\"integer\",\"format\":\"int64\"},\"amount\":{\"type\":\"integer\",\"format\":\"int64\"},\"stock\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/CompanyIncomeChartStock\"}}},\"type\":\"object\"}";
+};
+pub const CompanyIncomeChart = struct {
+    chart: []const CompanyIncomeChartDay,
+    totals: CompanyIncomeChartTotals,
+    pub const json_schema = "{\"required\":[\"chart\",\"totals\"],\"properties\":{\"chart\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/CompanyIncomeChartDay\"}},\"totals\":{\"$ref\":\"#/components/schemas/CompanyIncomeChartTotals\"}},\"type\":\"object\"}";
+};
+pub const CompanyIncomeChartResponse = struct {
+    incomechart: CompanyIncomeChart,
+    pub const json_schema = "{\"required\":[\"incomechart\"],\"properties\":{\"incomechart\":{\"$ref\":\"#/components/schemas/CompanyIncomeChart\"}},\"type\":\"object\"}";
 };
 pub const CompanyStockResponse = struct {
     stock: []const CompanyStockItem,
@@ -10835,13 +10945,17 @@ pub const KeyLogResponse = struct {
         ip: []const u8,
         parameters: model.Presence([]const struct {
             name: KeyLogParameterNameEnum,
-            value: []const u8,
-            pub const json_schema = "{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"type\":\"string\"}},\"type\":\"object\"}";
+            value: union(enum) {
+                string: []const u8,
+                integer: i64,
+                unknown_variant: model.Raw,
+            },
+            pub const json_schema = "{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"integer\",\"format\":\"int64\"}]}},\"type\":\"object\"}";
         }) = .absent,
         is_cached: model.Presence(bool) = .absent,
-        pub const json_schema = "{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"},\"parameters\":{\"type\":\"array\",\"items\":{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"type\":\"string\"}},\"type\":\"object\"}},\"is_cached\":{\"type\":\"boolean\"}},\"type\":\"object\"}";
+        pub const json_schema = "{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"},\"parameters\":{\"type\":\"array\",\"items\":{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"integer\",\"format\":\"int64\"}]}},\"type\":\"object\"}},\"is_cached\":{\"type\":\"boolean\"}},\"type\":\"object\"}";
     },
-    pub const json_schema = "{\"required\":[\"log\"],\"properties\":{\"log\":{\"type\":\"array\",\"items\":{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\",\"parameters\",\"is_cached\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"},\"parameters\":{\"type\":\"array\",\"items\":{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"type\":\"string\"}},\"type\":\"object\"}},\"is_cached\":{\"type\":\"boolean\"}},\"type\":\"object\"}}},\"type\":\"object\"}";
+    pub const json_schema = "{\"required\":[\"log\"],\"properties\":{\"log\":{\"type\":\"array\",\"items\":{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\",\"parameters\",\"is_cached\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"},\"parameters\":{\"type\":\"array\",\"items\":{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"integer\",\"format\":\"int64\"}]}},\"type\":\"object\"}},\"is_cached\":{\"type\":\"boolean\"}},\"type\":\"object\"}}},\"type\":\"object\"}";
 };
 pub const KeyInfoAvailableLog = struct {
     category_id: LogCategoryId,
@@ -11826,6 +11940,14 @@ pub const TornMuseumResponse = struct {
     museum: []const TornMuseumSet,
     pub const json_schema = "{\"required\":[\"museum\"],\"properties\":{\"museum\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornMuseumSet\"}}},\"type\":\"object\"}";
 };
+pub const TornStockChartCategoryEnum = model.Open(enum {
+    hour,
+    day,
+    week,
+    month,
+    year,
+    full,
+});
 pub const TornStockDetailed = struct {
     id: StockId,
     name: []const u8,
@@ -12324,6 +12446,22 @@ pub const TornItemAmmoResponse = struct {
     itemammo: []const TornItemAmmo,
     pub const json_schema = "{\"required\":[\"itemammo\"],\"properties\":{\"itemammo\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemAmmo\"}}},\"type\":\"object\"}";
 };
+pub const TornItemBonusTypeEnum = model.Open(enum {
+    Weapon,
+    Armor,
+});
+pub const TornItemBonus = struct {
+    id: ItemBonusId,
+    name: []const u8,
+    description: []const u8,
+    type: TornItemBonusTypeEnum,
+    items: []const ItemId,
+    pub const json_schema = "{\"required\":[\"id\",\"name\",\"description\",\"type\",\"items\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ItemBonusId\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"type\":{\"$ref\":\"#/components/schemas/TornItemBonusTypeEnum\"},\"items\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ItemId\"}}},\"type\":\"object\"}";
+};
+pub const TornItemBonusesResponse = struct {
+    itembonuses: []const TornItemBonus,
+    pub const json_schema = "{\"required\":[\"itembonuses\"],\"properties\":{\"itembonuses\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemBonus\"}}},\"type\":\"object\"}";
+};
 pub const TornItemMods = struct {
     id: ItemModId,
     name: []const u8,
@@ -12463,6 +12601,7 @@ pub const TornSelectionName = union(enum) {
         hof,
         honors,
         itemammo,
+        itembonuses,
         itemdetails,
         itemmods,
         items,
@@ -12591,10 +12730,11 @@ pub const ApiError503 = union(enum) {
 /// Corrected component schemas (`wire_name` and `type` overrides of spec/shared/
 /// spec-overrides.json); strict validation patches them into the embedded contract.
 pub const schema_corrections = [_]struct { name: []const u8, json: []const u8 }{
+    .{ .name = "KeyLogResponse", .json = "{\"required\":[\"log\"],\"properties\":{\"log\":{\"type\":\"array\",\"items\":{\"required\":[\"timestamp\",\"type\",\"selections\",\"id\",\"ip\",\"parameters\",\"is_cached\"],\"properties\":{\"timestamp\":{\"type\":\"integer\",\"format\":\"int32\"},\"type\":{\"type\":\"string\"},\"selections\":{\"type\":\"string\"},\"id\":{\"oneOf\":[{\"type\":\"integer\",\"format\":\"int64\"},{\"type\":\"string\"},{\"type\":\"null\"}]},\"comment\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]},\"ip\":{\"type\":\"string\"},\"parameters\":{\"type\":\"array\",\"items\":{\"required\":[\"name\",\"value\"],\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/KeyLogParameterNameEnum\"},\"value\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"integer\",\"format\":\"int64\"}]}},\"type\":\"object\"}},\"is_cached\":{\"type\":\"boolean\"}},\"type\":\"object\"}}},\"type\":\"object\"}" },
     .{ .name = "TornItemStats", .json = "{\"required\":[\"id\",\"uid\",\"name\",\"type\",\"sub_type\",\"stats\"],\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/ItemId\"},\"uid\":{\"$ref\":\"#/components/schemas/ItemUid\"},\"name\":{\"type\":\"string\"},\"type\":{\"$ref\":\"#/components/schemas/TornItemTypeEnum\"},\"sub_type\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/TornItemWeaponTypeEnum\"},{\"type\":\"null\"}]},\"stats\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemStat\"}}},\"type\":\"object\"}" },
     .{ .name = "TornItemStatsResponse", .json = "{\"required\":[],\"properties\":{\"itemdetails\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemStats\"}},\"itemstats\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TornItemStats\"}}},\"type\":\"object\",\"anyOf\":[{\"required\":[\"itemstats\"]},{\"required\":[\"itemdetails\"]}]}" },
 };
-pub const schema_count = 786;
+pub const schema_count = 806;
 pub const all_types = .{
     RaceClassEnum,
     TornItemStatTitleEnum,
@@ -12629,6 +12769,7 @@ pub const all_types = .{
     TornRacketType,
     FactionNewsCategory,
     CompanyNewsCategory,
+    CompanyIncomeChartCategoryEnum,
     FactionRankEnum,
     UserCrimeUniquesRewardAmmoEnum,
     RaceStatusEnum,
@@ -12643,6 +12784,7 @@ pub const all_types = .{
     JobPositionGrocerEnum,
     WeaponBonusEnum,
     UserListEnum,
+    UserPlayerListsCategoryEnum,
     JobPositionCasinoEnum,
     AttackFinishingHitEffect,
     ApiFiltersAttacksRevivesEnum,
@@ -12674,6 +12816,7 @@ pub const all_types = .{
     ItemModId,
     CityShopId,
     AmmoId,
+    ItemBonusId,
     RankedWarId,
     TerritoryWarId,
     RaidWarId,
@@ -12827,6 +12970,8 @@ pub const all_types = .{
     UserTravelInventoryCapacity,
     UserTravelInventory,
     UserTravelInventoryResponse,
+    UserReferral,
+    UserReferralsResponse,
     UserTradeResponse,
     UserTrade,
     UserTradeParticipant,
@@ -12863,6 +13008,9 @@ pub const all_types = .{
     UserBar,
     UserBars,
     UserBarsResponse,
+    UserBloodTypeBag,
+    UserBloodType,
+    UserBloodTypeResponse,
     UserNewEventsResponse,
     UserEventsResponse,
     UserEvent,
@@ -12955,6 +13103,8 @@ pub const all_types = .{
     UserItemMarketResponse,
     UserOrganizedCrimeError,
     UserOrganizedCrimeResponse,
+    UserPlayerList,
+    UserPlayerListsResponse,
     UserList,
     UserListResponse,
     UserSelectionName,
@@ -13094,6 +13244,7 @@ pub const all_types = .{
     News,
     FactionHeadlinesResponse,
     NewsResponse,
+    FactionNewsResponse,
     FactionRaidsResponse,
     AttacksResponse,
     AttacksFullResponse,
@@ -13174,6 +13325,11 @@ pub const all_types = .{
     CompanyEmployeeEffectiveness,
     CompanyEmployee,
     CompanyEmployeePosition,
+    CompanyIncomeChartStock,
+    CompanyIncomeChartDay,
+    CompanyIncomeChartTotals,
+    CompanyIncomeChart,
+    CompanyIncomeChartResponse,
     CompanyStockResponse,
     CompanyStockItem,
     CompanyApplicationsResponse,
@@ -13294,6 +13450,7 @@ pub const all_types = .{
     TornRankedWarTemplates,
     TornRankedWarTemplatesResponse,
     TornMuseumResponse,
+    TornStockChartCategoryEnum,
     TornStockDetailed,
     TornStocksResponse,
     TornStockDetailedResponse,
@@ -13355,6 +13512,9 @@ pub const all_types = .{
     TornBountiesResponse,
     TornItemAmmo,
     TornItemAmmoResponse,
+    TornItemBonusTypeEnum,
+    TornItemBonus,
+    TornItemBonusesResponse,
     TornItemMods,
     TornItemModsResponse,
     TornItemBaseStats,
@@ -13417,6 +13577,7 @@ pub const all_schema_names = .{
     "TornRacketType",
     "FactionNewsCategory",
     "CompanyNewsCategory",
+    "CompanyIncomeChartCategoryEnum",
     "FactionRankEnum",
     "UserCrimeUniquesRewardAmmoEnum",
     "RaceStatusEnum",
@@ -13431,6 +13592,7 @@ pub const all_schema_names = .{
     "JobPositionGrocerEnum",
     "WeaponBonusEnum",
     "UserListEnum",
+    "UserPlayerListsCategoryEnum",
     "JobPositionCasinoEnum",
     "AttackFinishingHitEffect",
     "ApiFiltersAttacksRevivesEnum",
@@ -13462,6 +13624,7 @@ pub const all_schema_names = .{
     "ItemModId",
     "CityShopId",
     "AmmoId",
+    "ItemBonusId",
     "RankedWarId",
     "TerritoryWarId",
     "RaidWarId",
@@ -13615,6 +13778,8 @@ pub const all_schema_names = .{
     "UserTravelInventoryCapacity",
     "UserTravelInventory",
     "UserTravelInventoryResponse",
+    "UserReferral",
+    "UserReferralsResponse",
     "UserTradeResponse",
     "UserTrade",
     "UserTradeParticipant",
@@ -13651,6 +13816,9 @@ pub const all_schema_names = .{
     "UserBar",
     "UserBars",
     "UserBarsResponse",
+    "UserBloodTypeBag",
+    "UserBloodType",
+    "UserBloodTypeResponse",
     "UserNewEventsResponse",
     "UserEventsResponse",
     "UserEvent",
@@ -13743,6 +13911,8 @@ pub const all_schema_names = .{
     "UserItemMarketResponse",
     "UserOrganizedCrimeError",
     "UserOrganizedCrimeResponse",
+    "UserPlayerList",
+    "UserPlayerListsResponse",
     "UserList",
     "UserListResponse",
     "UserSelectionName",
@@ -13882,6 +14052,7 @@ pub const all_schema_names = .{
     "News",
     "FactionHeadlinesResponse",
     "NewsResponse",
+    "FactionNewsResponse",
     "FactionRaidsResponse",
     "AttacksResponse",
     "AttacksFullResponse",
@@ -13962,6 +14133,11 @@ pub const all_schema_names = .{
     "CompanyEmployeeEffectiveness",
     "CompanyEmployee",
     "CompanyEmployeePosition",
+    "CompanyIncomeChartStock",
+    "CompanyIncomeChartDay",
+    "CompanyIncomeChartTotals",
+    "CompanyIncomeChart",
+    "CompanyIncomeChartResponse",
     "CompanyStockResponse",
     "CompanyStockItem",
     "CompanyApplicationsResponse",
@@ -14082,6 +14258,7 @@ pub const all_schema_names = .{
     "TornRankedWarTemplates",
     "TornRankedWarTemplatesResponse",
     "TornMuseumResponse",
+    "TornStockChartCategoryEnum",
     "TornStockDetailed",
     "TornStocksResponse",
     "TornStockDetailedResponse",
@@ -14143,6 +14320,9 @@ pub const all_schema_names = .{
     "TornBountiesResponse",
     "TornItemAmmo",
     "TornItemAmmoResponse",
+    "TornItemBonusTypeEnum",
+    "TornItemBonus",
+    "TornItemBonusesResponse",
     "TornItemMods",
     "TornItemModsResponse",
     "TornItemBaseStats",
